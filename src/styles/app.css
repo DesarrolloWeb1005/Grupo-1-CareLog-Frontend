@@ -25,3 +25,8 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Mapa Leaflet */
+.pin-leaflet { background: none; border: 0; }
+.leaflet-container { font-family: var(--f-ui); border-radius: 0; }
+.mpin.sel { z-index: 10; }

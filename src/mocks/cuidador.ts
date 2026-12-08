@@ -1,0 +1,70 @@
+export interface Oferta {
+  id: string
+  tipo: string
+  icono: string
+  paciente: string
+  fecha: string
+  horario: string
+  horas: number
+  tarifa: number
+  bono: number
+  km: number
+  lat: number
+  lng: number
+  certificaciones: string[]
+  tareas: string[]
+  /** Choca con un turno que ya tiene el cuidador. */
+  conflicto?: boolean
+}
+
+export const MIS_CERTIFICACIONES = ['RCP / BLS', 'Medicamentos']
+/** Centro del mapa (ubicación simulada del cuidador). */
+export const MI_UBICACION = { lat: 14.0818, lng: -87.2068 }
+
+export const OFERTAS: Oferta[] = [
+  { id: 'SH-1052', tipo: 'Adulto mayor', icono: 'heart', paciente: 'Sra. Calix', fecha: 'mar 8', horario: '08:00–12:00', horas: 4, tarifa: 26, bono: 15, km: 5.8, lat: 14.0902, lng: -87.2209, certificaciones: ['RCP / BLS', 'Medicamentos'], tareas: ['bath', 'food', 'pill', 'walk'] },
+  { id: 'SH-1047', tipo: 'Nocturno', icono: 'moon', paciente: 'Sr. Ilić', fecha: 'vie 11', horario: '21:00–05:00', horas: 8, tarifa: 24, bono: 20, km: 3.2, lat: 14.0864, lng: -87.2014, certificaciones: ['RCP / BLS'], tareas: ['bath', 'pill'] },
+  { id: 'SH-1053', tipo: 'Post-quirúrgico', icono: 'cross', paciente: 'Sr. Bonilla', fecha: 'hoy', horario: '11:00–15:00', horas: 4, tarifa: 34, bono: 0, km: 2.1, lat: 14.0824, lng: -87.2077, certificaciones: ['RCP / BLS'], tareas: ['pill', 'walk'], conflicto: true },
+  { id: 'SH-1054', tipo: 'Traslado', icono: 'walk', paciente: 'Sra. Paz', fecha: 'mié 9', horario: '15:00–18:00', horas: 3, tarifa: 30, bono: 0, km: 7.4, lat: 14.0742, lng: -87.1923, certificaciones: ['Traslado'], tareas: ['walk'] },
+]
+
+export interface Asignado {
+  id: string
+  diaSemana: string
+  dia: string
+  horario: string
+  paciente: string
+  icono: string
+  /** Horas que faltan para empezar: más de 24 = se puede soltar sin costo. */
+  horasRestantes: number
+  soltado?: boolean
+}
+
+export const ASIGNADOS: Asignado[] = [
+  { id: 'SH-1048', diaSemana: 'jue', dia: '10', horario: '14:00–18:00', paciente: 'Sra. Davis', icono: 'heart', horasRestantes: 72 },
+  { id: 'SH-1051', diaSemana: 'sáb', dia: '12', horario: '08:00–12:00', paciente: 'Sr. Ilić', icono: 'activity', horasRestantes: 20 },
+]
+
+export interface BloqueAgenda {
+  turnoId: string
+  hora: string
+  paciente: string
+  icono: string
+  enCurso?: boolean
+}
+export interface DiaAgenda {
+  diaSemana: string
+  numero: string
+  hoy?: boolean
+  bloques: BloqueAgenda[]
+}
+
+export const SEMANA: DiaAgenda[] = [
+  { diaSemana: 'lun', numero: '7', hoy: true, bloques: [{ turnoId: 'SH-1042', hora: '09:00', paciente: 'Sra. Davis', icono: 'heart', enCurso: true }] },
+  { diaSemana: 'mar', numero: '8', bloques: [] },
+  { diaSemana: 'mié', numero: '9', bloques: [] },
+  { diaSemana: 'jue', numero: '10', bloques: [{ turnoId: 'SH-1048', hora: '14:00', paciente: 'Sra. Davis', icono: 'heart' }] },
+  { diaSemana: 'vie', numero: '11', bloques: [] },
+  { diaSemana: 'sáb', numero: '12', bloques: [{ turnoId: 'SH-1051', hora: '08:00', paciente: 'Sr. Ilić', icono: 'activity' }] },
+  { diaSemana: 'dom', numero: '13', bloques: [] },
+]
