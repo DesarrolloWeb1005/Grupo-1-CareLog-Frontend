@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Avatar, Icon } from '../ui'
 import { useSesion } from '../../context/SesionContext'
-import { CONTADORES } from '../../mocks/contadores'
+import { useCantidadPendientes } from '../../servicios/agencia'
 import { INICIO_POR_ROL, NAV, ROLES, esGrupo, type EntradaNav, type Rol } from '../../config/navegacion'
 
 const CLAVE_EXPANDIDO = 'carelog.dock'
@@ -18,6 +18,7 @@ export function Dock({ expandido, onAlternar }: { expandido: boolean; onAlternar
   const [tip, setTip] = useState<{ texto: string; y: number; x: number } | null>(null)
 
   const rol = sesion!.rol
+  const contadores = { pendientes: useCantidadPendientes() }
   const grupoActivo = (items: EntradaNav[]) => items.some((i) => pathname.startsWith(i.ruta))
 
   const posicionarPill = () => {
@@ -62,7 +63,7 @@ export function Dock({ expandido, onAlternar }: { expandido: boolean; onAlternar
 
   const boton = (e: EntradaNav) => {
     const activo = pathname.startsWith(e.ruta)
-    const cuenta = e.contador ? CONTADORES[e.contador] : 0
+    const cuenta = e.contador ? contadores[e.contador] : 0
     return (
       <button
         key={e.ruta}

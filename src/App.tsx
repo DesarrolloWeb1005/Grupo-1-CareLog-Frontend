@@ -18,6 +18,9 @@ import { Agenda } from './pages/cuidador/Agenda'
 import { TurnoEnCurso } from './pages/cuidador/TurnoEnCurso'
 import { Ganancias } from './pages/cuidador/Ganancias'
 import { Certificaciones } from './pages/cuidador/Certificaciones'
+import { Panel } from './pages/agencia/Panel'
+import { Pendientes } from './pages/agencia/Pendientes'
+import { EnVivo } from './pages/agencia/EnVivo'
 import { SesionProvider, useSesion } from './context/SesionContext'
 import { TemaProvider } from './context/TemaContext'
 import { ToastProvider } from './components/ui'
@@ -54,9 +57,9 @@ const router = createBrowserRouter([
       { path: '/cuidador/ganancias', element: <Ganancias /> },
       { path: '/cuidador/certificaciones', element: <Certificaciones /> },
 
-      { path: '/agencia/panel', element: <Pendiente titulo="Panel" tarea="J5" /> },
-      { path: '/agencia/pendientes', element: <Pendiente titulo="Pendientes" tarea="J5" /> },
-      { path: '/agencia/en-vivo', element: <Pendiente titulo="En vivo" tarea="J5" /> },
+      { path: '/agencia/panel', element: <Panel /> },
+      { path: '/agencia/pendientes', element: <Pendientes /> },
+      { path: '/agencia/en-vivo', element: <EnVivo /> },
       { path: '/agencia/equipo', element: <Pendiente titulo="Equipo" tarea="J6" /> },
       { path: '/agencia/libro-mayor', element: <Pendiente titulo="Libro mayor" tarea="J6" /> },
       { path: '/agencia/colas', element: <Pendiente titulo="Colas" tarea="J6" /> },
