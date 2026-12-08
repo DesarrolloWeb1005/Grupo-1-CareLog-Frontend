@@ -1,0 +1,27 @@
+/* Ajustes sobre la plantilla para React (la plantilla mostraba una app móvil aparte en un iframe). */
+#root { min-height: 100vh; }
+
+/* En móvil el dock pasa a barra inferior fija (la plantilla lo anulaba por el iframe). */
+@media (max-width: 860px) {
+  .side { position: fixed; top: auto; left: 12px; right: 12px; bottom: 12px; height: auto; width: auto; z-index: 20; }
+  .ib { flex: none; }
+  .search { min-width: 0; }
+  /* barra inferior: solo iconos, los grupos se aplanan */
+  .side .nav { align-items: center; gap: 2px; }
+  .side .nav > div { display: contents; }
+  .side .sep, .side .nb.grp { display: none; }
+  .side .subnav, .side .subnav.open { display: contents; }
+  .side .subnav > div { display: contents; border: 0; margin: 0; }
+  .side .nb { flex: none; width: 52px; justify-content: center; }
+  .side .nb .lbl { display: none; }
+  .side .nb .ic { width: 48px; }
+  .side .navwrap { margin: 0; padding: 0; display: flex; justify-content: center; }
+  .side .nb.on { background: rgba(122,217,255,.2); }
+  .side .nb .cnt { position: absolute; top: 4px; left: 30px; margin: 0; padding: 0 5px; font-size: 10px; }
+  .lhero { min-height: 220px; padding: 28px; }
+  .lhero h2 { font-size: 2.2rem; }
+  .lform { padding: 28px 20px 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
