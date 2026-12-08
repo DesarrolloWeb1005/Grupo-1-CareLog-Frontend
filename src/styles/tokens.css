@@ -1,0 +1,22 @@
+:root{
+  --paper:#E2F3FC;--surface:#FFFFFF;--sunken:#D3ECF8;--line:#CBE3EE;--line-2:#A9CDDD;
+  --text:#123B4A;--text-2:#2C5262;--mute:#4A6875;--disabled:#9AB1BB;
+  --pri:#123B4A;--pri-h:#0E2F3B;--on-pri:#FFFFFF;--pri-soft:#CDEFFF;--pri-faint:#F3FBFF;--pri-text:#0B6F97;--brand:#123B4A;
+  --acc:#1AA3D9;--acc-2:#7AD9FF;--on-acc2:#123B4A;
+  --warn:#8A5A12;--warn-soft:#F5ECDD;--warn-text:#664511;
+  --danger:#9E3A25;--danger-soft:#F6E2DD;--danger-text:#752E1F;--on-danger:#FFFFFF;
+  --info:#0B6F97;--info-soft:#CDEFFF;--info-text:#0B6F97;--focus:#1AA3D9;
+  --e2:0 1px 2px rgba(18,59,74,.05),0 8px 22px -8px rgba(18,59,74,.18);--e3:0 24px 60px -12px rgba(18,59,74,.38);
+  --frame:#123B4A;--wave1:rgba(26,163,217,.55);--wave2:rgba(122,217,255,.28);
+  --f-ui:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-display:"Newsreader",Georgia,serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+[data-theme=dark]{
+  --paper:#0A1C23;--surface:#143846;--sunken:#08171D;--line:#1E4757;--line-2:#2A5A6B;
+  --text:#E3F2F8;--text-2:#C1DCE7;--mute:#9DB8C3;--disabled:#55737F;
+  --pri:#7AD9FF;--pri-h:#A3E5FF;--on-pri:#0E2A35;--pri-soft:rgba(122,217,255,.16);--pri-faint:rgba(122,217,255,.07);--pri-text:#7AD9FF;--brand:#123B4A;
+  --acc:#7AD9FF;--acc-2:#7AD9FF;--on-acc2:#0E2A35;
+  --warn:#E9B866;--warn-soft:rgba(233,184,102,.13);--warn-text:#E9B866;
+  --danger:#F0A391;--danger-soft:rgba(240,163,145,.13);--danger-text:#F0A391;--on-danger:#0E2A35;
+  --info:#7AD9FF;--info-soft:rgba(122,217,255,.13);--info-text:#7AD9FF;--focus:#7AD9FF;
+  --e2:none;--e3:0 24px 60px -12px rgba(0,0,0,.7);--frame:#000;--wave1:rgba(26,163,217,.45);--wave2:rgba(122,217,255,.2);
+}

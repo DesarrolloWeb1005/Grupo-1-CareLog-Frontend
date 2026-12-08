@@ -1,122 +1,62 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Navigate, RouterProvider, createBrowserRouter } from 'react-router'
+import { AppLayout } from './components/layout/AppLayout'
+import { Login } from './pages/auth/Login'
+import { Perfil } from './pages/comunes/Perfil'
+import { Pendiente } from './pages/comunes/Pendiente'
+import { KitUI } from './pages/comunes/KitUI'
+import { SesionProvider, useSesion } from './context/SesionContext'
+import { TemaProvider } from './context/TemaContext'
+import { ToastProvider } from './components/ui'
+import { INICIO_POR_ROL } from './config/navegacion'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function Raiz() {
+  const { sesion } = useSesion()
+  return <Navigate to={sesion ? INICIO_POR_ROL[sesion.rol] : '/login'} replace />
 }
 
-export default App
+/** Rutas por rol. Las pantallas marcadas con `Pendiente` se construyen en las tareas J2–J6. */
+const router = createBrowserRouter([
+  { path: '/', element: <Raiz /> },
+  { path: '/login', element: <Login /> },
+  {
+    element: <AppLayout />,
+    children: [
+      { path: '/perfil', element: <Perfil /> },
+      { path: '/_ui', element: <KitUI /> },
+
+      { path: '/familia/inicio', element: <Pendiente titulo="Inicio" tarea="J2" /> },
+      { path: '/familia/nuevo-turno', element: <Pendiente titulo="Nuevo turno" tarea="J2" /> },
+      { path: '/familia/turnos', element: <Pendiente titulo="Turnos" tarea="J2" /> },
+      { path: '/familia/cuidadores', element: <Pendiente titulo="Cuidadores" tarea="J2" /> },
+      { path: '/familia/pagos', element: <Pendiente titulo="Pagos" tarea="J2" /> },
+
+      { path: '/cuidador/hoy', element: <Pendiente titulo="Hoy" tarea="J3" /> },
+      { path: '/cuidador/buscar', element: <Pendiente titulo="Buscar turnos" tarea="J3" /> },
+      { path: '/cuidador/agenda', element: <Pendiente titulo="Agenda" tarea="J3" /> },
+      { path: '/cuidador/en-curso', element: <Pendiente titulo="Turno en curso" tarea="J4" /> },
+      { path: '/cuidador/ganancias', element: <Pendiente titulo="Ganancias" tarea="J4" /> },
+      { path: '/cuidador/certificaciones', element: <Pendiente titulo="Certificaciones" tarea="J4" /> },
+
+      { path: '/agencia/panel', element: <Pendiente titulo="Panel" tarea="J5" /> },
+      { path: '/agencia/pendientes', element: <Pendiente titulo="Pendientes" tarea="J5" /> },
+      { path: '/agencia/en-vivo', element: <Pendiente titulo="En vivo" tarea="J5" /> },
+      { path: '/agencia/equipo', element: <Pendiente titulo="Equipo" tarea="J6" /> },
+      { path: '/agencia/libro-mayor', element: <Pendiente titulo="Libro mayor" tarea="J6" /> },
+      { path: '/agencia/colas', element: <Pendiente titulo="Colas" tarea="J6" /> },
+      { path: '/agencia/ajustes', element: <Pendiente titulo="Ajustes" tarea="J6" /> },
+    ],
+  },
+  { path: '*', element: <Navigate to="/" replace /> },
+])
+
+export default function App() {
+  return (
+    <TemaProvider>
+      <SesionProvider>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </SesionProvider>
+    </TemaProvider>
+  )
+}
