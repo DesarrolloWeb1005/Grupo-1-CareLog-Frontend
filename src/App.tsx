@@ -2,7 +2,6 @@ import { Navigate, RouterProvider, createBrowserRouter } from 'react-router'
 import { AppLayout } from './components/layout/AppLayout'
 import { Login } from './pages/auth/Login'
 import { Perfil } from './pages/comunes/Perfil'
-import { Pendiente } from './pages/comunes/Pendiente'
 import { KitUI } from './pages/comunes/KitUI'
 import { Inicio } from './pages/familia/Inicio'
 import { NuevoTurno } from './pages/familia/NuevoTurno'
@@ -21,6 +20,10 @@ import { Certificaciones } from './pages/cuidador/Certificaciones'
 import { Panel } from './pages/agencia/Panel'
 import { Pendientes } from './pages/agencia/Pendientes'
 import { EnVivo } from './pages/agencia/EnVivo'
+import { Equipo } from './pages/agencia/Equipo'
+import { LibroMayor } from './pages/agencia/LibroMayor'
+import { Colas } from './pages/agencia/Colas'
+import { Ajustes } from './pages/agencia/Ajustes'
 import { SesionProvider, useSesion } from './context/SesionContext'
 import { TemaProvider } from './context/TemaContext'
 import { ToastProvider } from './components/ui'
@@ -31,7 +34,7 @@ function Raiz() {
   return <Navigate to={sesion ? INICIO_POR_ROL[sesion.rol] : '/login'} replace />
 }
 
-/** Rutas por rol. Las pantallas marcadas con `Pendiente` se construyen en las tareas J2–J6. */
+/** Rutas por rol. */
 const router = createBrowserRouter([
   { path: '/', element: <Raiz /> },
   { path: '/login', element: <Login /> },
@@ -60,10 +63,10 @@ const router = createBrowserRouter([
       { path: '/agencia/panel', element: <Panel /> },
       { path: '/agencia/pendientes', element: <Pendientes /> },
       { path: '/agencia/en-vivo', element: <EnVivo /> },
-      { path: '/agencia/equipo', element: <Pendiente titulo="Equipo" tarea="J6" /> },
-      { path: '/agencia/libro-mayor', element: <Pendiente titulo="Libro mayor" tarea="J6" /> },
-      { path: '/agencia/colas', element: <Pendiente titulo="Colas" tarea="J6" /> },
-      { path: '/agencia/ajustes', element: <Pendiente titulo="Ajustes" tarea="J6" /> },
+      { path: '/agencia/equipo', element: <Equipo /> },
+      { path: '/agencia/libro-mayor', element: <LibroMayor /> },
+      { path: '/agencia/colas', element: <Colas /> },
+      { path: '/agencia/ajustes', element: <Ajustes /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
