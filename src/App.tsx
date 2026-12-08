@@ -12,6 +12,9 @@ import { QrTurno } from './pages/familia/QrTurno'
 import { Cuidadores } from './pages/familia/Cuidadores'
 import { PerfilCuidador } from './pages/familia/PerfilCuidador'
 import { Pagos } from './pages/familia/Pagos'
+import { Hoy } from './pages/cuidador/Hoy'
+import { Buscar } from './pages/cuidador/Buscar'
+import { Agenda } from './pages/cuidador/Agenda'
 import { SesionProvider, useSesion } from './context/SesionContext'
 import { TemaProvider } from './context/TemaContext'
 import { ToastProvider } from './components/ui'
@@ -41,9 +44,9 @@ const router = createBrowserRouter([
       { path: '/familia/cuidadores/:id', element: <PerfilCuidador /> },
       { path: '/familia/pagos', element: <Pagos /> },
 
-      { path: '/cuidador/hoy', element: <Pendiente titulo="Hoy" tarea="J3" /> },
-      { path: '/cuidador/buscar', element: <Pendiente titulo="Buscar turnos" tarea="J3" /> },
-      { path: '/cuidador/agenda', element: <Pendiente titulo="Agenda" tarea="J3" /> },
+      { path: '/cuidador/hoy', element: <Hoy /> },
+      { path: '/cuidador/buscar', element: <Buscar /> },
+      { path: '/cuidador/agenda', element: <Agenda /> },
       { path: '/cuidador/en-curso', element: <Pendiente titulo="Turno en curso" tarea="J4" /> },
       { path: '/cuidador/ganancias', element: <Pendiente titulo="Ganancias" tarea="J4" /> },
       { path: '/cuidador/certificaciones', element: <Pendiente titulo="Certificaciones" tarea="J4" /> },
