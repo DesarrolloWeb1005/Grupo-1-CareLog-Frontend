@@ -4,6 +4,14 @@ import { Login } from './pages/auth/Login'
 import { Perfil } from './pages/comunes/Perfil'
 import { Pendiente } from './pages/comunes/Pendiente'
 import { KitUI } from './pages/comunes/KitUI'
+import { Inicio } from './pages/familia/Inicio'
+import { NuevoTurno } from './pages/familia/NuevoTurno'
+import { Turnos } from './pages/familia/Turnos'
+import { DetalleTurno } from './pages/familia/DetalleTurno'
+import { QrTurno } from './pages/familia/QrTurno'
+import { Cuidadores } from './pages/familia/Cuidadores'
+import { PerfilCuidador } from './pages/familia/PerfilCuidador'
+import { Pagos } from './pages/familia/Pagos'
 import { SesionProvider, useSesion } from './context/SesionContext'
 import { TemaProvider } from './context/TemaContext'
 import { ToastProvider } from './components/ui'
@@ -24,11 +32,14 @@ const router = createBrowserRouter([
       { path: '/perfil', element: <Perfil /> },
       { path: '/_ui', element: <KitUI /> },
 
-      { path: '/familia/inicio', element: <Pendiente titulo="Inicio" tarea="J2" /> },
-      { path: '/familia/nuevo-turno', element: <Pendiente titulo="Nuevo turno" tarea="J2" /> },
-      { path: '/familia/turnos', element: <Pendiente titulo="Turnos" tarea="J2" /> },
-      { path: '/familia/cuidadores', element: <Pendiente titulo="Cuidadores" tarea="J2" /> },
-      { path: '/familia/pagos', element: <Pendiente titulo="Pagos" tarea="J2" /> },
+      { path: '/familia/inicio', element: <Inicio /> },
+      { path: '/familia/nuevo-turno', element: <NuevoTurno /> },
+      { path: '/familia/turnos', element: <Turnos /> },
+      { path: '/familia/turnos/:id', element: <DetalleTurno /> },
+      { path: '/familia/turnos/:id/qr', element: <QrTurno /> },
+      { path: '/familia/cuidadores', element: <Cuidadores /> },
+      { path: '/familia/cuidadores/:id', element: <PerfilCuidador /> },
+      { path: '/familia/pagos', element: <Pagos /> },
 
       { path: '/cuidador/hoy', element: <Pendiente titulo="Hoy" tarea="J3" /> },
       { path: '/cuidador/buscar', element: <Pendiente titulo="Buscar turnos" tarea="J3" /> },
