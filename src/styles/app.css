@@ -5,6 +5,10 @@
 @media (max-width: 860px) {
   .side { position: fixed; top: auto; left: 12px; right: 12px; bottom: 12px; height: auto; width: auto; z-index: 20; }
   .ib { flex: none; }
+  .topin .grow { display: none; }
+  .search { flex: 1; }
+  .week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wd { min-height: 0; }
   .search { min-width: 0; }
   /* barra inferior: solo iconos, los grupos se aplanan */
   .side .nav { align-items: center; gap: 2px; }
