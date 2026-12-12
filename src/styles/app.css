@@ -30,11 +30,6 @@
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-/* Mapa Leaflet */
-.pin-leaflet { background: none; border: 0; }
-.leaflet-container { font-family: var(--f-ui); border-radius: 0; }
-.mpin.sel { z-index: 10; }
-
 /* Issue #49: Calendario y tareas de Nuevo Turno */
 .issue49-calendario {
   display: flex;
@@ -189,4 +184,51 @@
     --rdp-day_button-height: 38px;
     --rdp-day_button-width: 38px;
   }
+}
+
+/* Issue #48: Google Maps */
+.issue48-mapa {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--sunken);
+  isolation: isolate;
+}
+
+.issue48-mapa-aviso {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  background: var(--pri-faint);
+  border: 1px dashed var(--line-2);
+  border-radius: 16px;
+  color: var(--text);
+  text-align: center;
+}
+
+.issue48-mapa-aviso strong {
+  font-size: 1.05rem;
+}
+
+.issue48-mapa-aviso p {
+  max-width: 440px;
+  margin: 0;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.issue48-mapa-aviso small {
+  max-width: 400px;
+  color: var(--mute);
+  line-height: 1.5;
+}
+
+#issue48-distancia-simulada {
+  display: block;
+  width: 100%;
+  max-width: 350px;
+  accent-color: var(--acc);
+  cursor: pointer;
 }

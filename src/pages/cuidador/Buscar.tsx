@@ -7,7 +7,8 @@ import { useAsync } from '../../lib/useAsync'
 import { mensajeReclamo } from '../../lib/errores'
 import { calcularPago, dinero } from '../../lib/pagos'
 import { TAREAS } from '../../mocks/turnos'
-import type { Oferta } from '../../mocks/cuidador'
+import { MI_UBICACION, type Oferta } from '../../mocks/cuidador'
+import { distanciaMetros } from '../../lib/geo'
 
 /** Buscar turnos: mapa + detalle + lista. Steve (S3): `POST /shifts/claim` con lat, lng y la clave de idempotencia. */
 export function Buscar() {
@@ -21,8 +22,13 @@ export function Buscar() {
   /** Se genera una vez por intento y se reutiliza en los reintentos. */
   const clave = useRef(crypto.randomUUID())
 
-  const visibles = useMemo(
-    () => (ofertas.datos ?? []).filter((o) => (!distancia || o.km <= 10) && (!soloNoche || o.tipo === 'Nocturno')),
+  const visibles = useMemo(() =>
+    (ofertas.datos ?? []).filter(
+      (o) =>
+        (!distancia ||
+          distanciaMetros(MI_UBICACION, o) <= 10_000) &&
+        (!soloNoche || o.tipo === 'Nocturno'),
+      ),
     [ofertas.datos, distancia, soloNoche],
   )
   const actual: Oferta | undefined = visibles.find((o) => o.id === seleccion) ?? visibles[0]
@@ -63,9 +69,18 @@ export function Buscar() {
         <>
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             <MapaTurnos
-              pins={visibles.map((o) => ({ id: o.id, lat: o.lat, lng: o.lng, etiqueta: dinero(calcularPago(o).neto).replace('.00', '') }))}
+              pins={visibles.map((o) => ({
+                id: o.id,
+                lat: o.lat,
+                lng: o.lng,
+                etiqueta: dinero(calcularPago(o).neto).replace('.00', ''),
+              }))}
               seleccionado={actual.id}
               onElegir={setSeleccion}
+              centroRadio={MI_UBICACION}
+              ubicacionCuidador={MI_UBICACION}
+              radioKm={10}
+              alto={320}
             />
             <div className="split" style={{ padding: 22, alignItems: 'center' }}>
               <div>
@@ -108,7 +123,9 @@ export function Buscar() {
                       <b style={{ fontSize: '1.1rem', color: 'var(--pri-text)' }}>{dinero(calcularPago(o).neto)}</b>
                     </span>
                     <span className="meta" style={{ margin: 0 }}>
-                      <Meta icon="cal">{o.fecha}</Meta><Meta icon="clock">{o.horario}</Meta><Meta icon="pin">{o.km} km</Meta>
+                      <Meta icon="pin">
+                        {(distanciaMetros(MI_UBICACION, o) / 1000).toFixed(1)} km
+                      </Meta>
                     </span>
                     {o.conflicto ? <Flag tone="bad" icon="clock">Choca con tu turno</Flag> : !ok && <Flag icon="lock">Falta {certificacionesFaltantes(o).join(', ')}</Flag>}
                   </button>
