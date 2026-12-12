@@ -11,6 +11,7 @@ export interface Pendiente {
   quien: string
   monto: number
   hace: string
+  riesgo?: number
   nota?: string
   ia?: [string, 'ok' | 'bad' | 'warn' | 'neu', string][]
   motivoDisputa?: string
@@ -26,7 +27,7 @@ export const TIPOS_PENDIENTE: Record<'all' | TipoPendiente, [string, string]> = 
 }
 
 export const PENDIENTES: Pendiente[] = [
-  { tipo: 'risk', icono: 'alert', tono: 'bad', id: 'SH-1043', titulo: 'Riesgo 81', quien: 'Luis Ortega', monto: 660, hace: 'mañana' },
+  { tipo: 'risk', icono: 'alert', tono: 'bad', id: 'SH-1043', titulo: 'Alerta de riesgo', riesgo: 81, quien: 'Luis Ortega', monto: 660, hace: 'mañana' },
   { tipo: 'audit', icono: 'shield', tono: 'bad', id: 'SH-1055', titulo: 'Caída reportada', quien: 'Ana Martínez', monto: 700, hace: '3 h', nota: 'Resbaló en el baño, no se golpeó la cabeza, está estable.', ia: [['alert', 'bad', 'Caída · ALTO'], ['pill', 'neu', 'Sin medicina requerida'], ['heart', 'neu', 'Signos vitales: no registrados'], ['smile', 'warn', 'Ánimo 5/10']] },
   { tipo: 'disp', icono: 'scale', tono: 'warn', id: 'SH-1048', titulo: 'Terminó 1 h antes', quien: 'Familia Paz', monto: 600, hace: '5 h' },
   { tipo: 'disp', icono: 'scale', tono: 'warn', id: 'SH-1033', titulo: 'Tareas incompletas', quien: 'Familia Mejía', monto: 540, hace: '2 d' },

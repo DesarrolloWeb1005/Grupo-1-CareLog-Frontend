@@ -24,6 +24,8 @@ import {
   pedirAclaracion,
   usePendientes,
 } from "../../servicios/agencia";
+import { contarPendientes, tonoPendiente } from "../../lib/pendientes";
+import { colorRiesgo, nivelRiesgo, textoRiesgo } from "../../lib/riesgo";
 import { dinero } from "../../lib/pagos";
 import { calcularReparto } from "../../lib/repartos";
 import {
@@ -57,6 +59,7 @@ export function Pendientes() {
   const detalleRef = useRef<HTMLDivElement>(null);
   const lista = todos.filter((p) => filtro === "all" || p.tipo === filtro);
   const actual = lista.find((p) => p.id === elegido) ?? lista[0];
+  const conteo = contarPendientes(todos);
   const [titulo, icono] = TIPOS_PENDIENTE[filtro];
 
   useEffect(() => {
@@ -108,7 +111,7 @@ export function Pendientes() {
         <h2>
           <Icon name={icono} />
           {titulo}
-          <Flag>{lista.length}</Flag>
+          <Flag>{conteo[filtro === "all" ? "total" : filtro]}</Flag>
         </h2>
 
         <b>
@@ -139,7 +142,7 @@ export function Pendientes() {
                 className={`icard ${p.id === actual?.id ? "sel" : ""}`}
                 onClick={() => elegir(p.id)}
               >
-                <span className={`ti ${p.tono}`}>
+                <span className={`ti ${tonoPendiente(p)}`}>
                   <Icon name={p.icono} size="l" />
                 </span>
 
@@ -179,7 +182,7 @@ export function Pendientes() {
 function Encabezado({ p }: { p: Pendiente }) {
   return (
     <div className="row" style={{ marginBottom: 20 }}>
-      <span className={`ti ${p.tono}`}>
+      <span className={`ti ${tonoPendiente(p)}`}>
         <Icon name={p.icono} size="xl" />
       </span>
 
@@ -713,7 +716,15 @@ function Disputa({ p, toast }: { p: Pendiente; toast: MostrarToast }) {
 }
 
 function Riesgo({ p }: { p: Pendiente }) {
-  const puntaje = 81;
+  const puntaje = p.riesgo;
+  if (puntaje === undefined) {
+    return (
+      <Card hi>
+        <Encabezado p={p} />
+        <Note icon="alert">Puntuación de riesgo no disponible.</Note>
+      </Card>
+    );
+  }
 
   return (
     <Card hi>
@@ -724,14 +735,14 @@ function Riesgo({ p }: { p: Pendiente }) {
           className="ring"
           style={{
             background: `conic-gradient(
-              var(--danger) 0 ${puntaje}%,
+              ${colorRiesgo(puntaje)} 0 ${puntaje}%,
               var(--sunken) ${puntaje}% 100%
             )`,
           }}
         >
           <div>
-            <b style={{ color: "var(--danger-text)" }}>{puntaje}</b>
-            <div className="sub">/100</div>
+            <b style={{ color: textoRiesgo(puntaje) }}>{puntaje}</b>
+            <div className="sub">/100 · Riesgo {nivelRiesgo(puntaje)}</div>
           </div>
         </div>
 

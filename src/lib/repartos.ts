@@ -13,7 +13,8 @@ export function calcularReparto(
   bruto: number,
   porcentajeCuidador: number,
 ): Reparto {
-  if (!Number.isFinite(bruto) || bruto < 0) {
+  const centavos = Math.round(bruto * 100);
+  if (!Number.isSafeInteger(centavos) || bruto < 0 || centavos / 100 !== bruto) {
     throw new Error("Monto inválido");
   }
 
@@ -25,8 +26,7 @@ export function calcularReparto(
     throw new Error("El porcentaje debe estar entre 0 y 100");
   }
 
-  const centavos = Math.round(bruto * 100);
-  const brutoCuidador = Math.round((centavos * porcentajeCuidador) / 100);
+  const brutoCuidador = Math.round(centavos * (porcentajeCuidador / 100));
   const comision = Math.round(brutoCuidador * COMISION);
   const netoCuidador = brutoCuidador - comision;
   const familia = centavos - brutoCuidador;

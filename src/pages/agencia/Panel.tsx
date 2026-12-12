@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router'
 import { Button, Card, Estado, IGrid, IconCard, Icon, PageHeader, Section, Stats, Tile } from '../../components/ui'
 import { obtenerPanel, usePendientes } from '../../servicios/agencia'
 import { useAsync } from '../../lib/useAsync'
+import { contarPendientes, tonoPendiente } from '../../lib/pendientes'
 import { dinero } from '../../lib/pagos'
 import { COLORES_RESUMEN, RESUMEN_HOY } from '../../mocks/agencia'
 
@@ -14,7 +15,7 @@ export function Panel() {
   if (panel.cargando) return <Estado tipo="cargando" />
   if (panel.error || !panel.datos) return <Estado tipo="error" detalle={panel.error ?? undefined} accion={<Button sm icon="refresh" onClick={panel.recargar}>Reintentar</Button>} />
 
-  const cuenta = (t: string) => pendientes.filter((p) => p.tipo === t).length
+  const conteo = contarPendientes(pendientes)
   const ir = (filtro: string, id?: string) => navegar('/agencia/pendientes', { state: { filtro, id } })
   const urgentes = pendientes.slice(0, 4)
 
@@ -32,9 +33,9 @@ export function Panel() {
 
       <Section title="Por revisar" icon="inbox">
         <Stats>
-          <Tile icon="shield" value={cuenta('audit')} label="auditorías" tone="warn" onClick={() => ir('audit')} />
-          <Tile icon="scale" value={cuenta('disp')} label="disputas" tone="warn" onClick={() => ir('disp')} />
-          <Tile icon="alert" value={cuenta('risk')} label="riesgo alto" tone="bad" onClick={() => ir('risk')} />
+          <Tile icon="shield" value={conteo.audit} label="auditorías" tone="warn" onClick={() => ir('audit')} />
+          <Tile icon="scale" value={conteo.disp} label="disputas" tone="warn" onClick={() => ir('disp')} />
+          <Tile icon="alert" value={conteo.risk} label="alertas de riesgo" tone="warn" onClick={() => ir('risk')} />
           <Tile icon="cpu" value={panel.datos.trabajosFallidos} label="trabajo fallido" tone="bad" onClick={() => navegar('/agencia/colas')} />
         </Stats>
       </Section>
@@ -51,7 +52,7 @@ export function Panel() {
       <Section title="Urgente" icon="bolt">
         {urgentes.length === 0 ? <Estado tipo="vacio" titulo="Nada urgente" detalle="La bandeja está al día." /> : (
           <IGrid min={300}>
-            {urgentes.map((p) => <IconCard key={p.id} icon={p.icono} tone={p.tono} title={p.titulo} sub={`${p.id} · ${p.hace}`} onClick={() => ir(p.tipo, p.id)} right={<b>{dinero(p.monto)}</b>} />)}
+            {urgentes.map((p) => <IconCard key={p.id} icon={p.icono} tone={tonoPendiente(p)} title={p.titulo} sub={`${p.id} · ${p.hace}`} onClick={() => ir(p.tipo, p.id)} right={<b>{dinero(p.monto)}</b>} />)}
           </IGrid>
         )}
       </Section>
