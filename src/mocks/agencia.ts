@@ -23,12 +23,12 @@ export const TIPOS_PENDIENTE: Record<'all' | TipoPendiente, [string, string]> = 
 }
 
 export const PENDIENTES: Pendiente[] = [
-  { tipo: 'risk', icono: 'alert', tono: 'bad', id: 'SH-1043', titulo: 'Riesgo 81', quien: 'Luis Ortega', monto: 126, hace: 'mañana' },
-  { tipo: 'audit', icono: 'shield', tono: 'bad', id: 'SH-1055', titulo: 'Caída reportada', quien: 'Ana Martínez', monto: 140, hace: '3 h', nota: 'Resbaló en el baño, no se golpeó la cabeza, está estable.', ia: [['alert', 'bad', 'Caída · ALTO'], ['pill', 'neu', 'Sin medicina requerida'], ['heart', 'neu', 'Signos vitales: no registrados'], ['smile', 'warn', 'Ánimo 5/10']] },
-  { tipo: 'disp', icono: 'scale', tono: 'warn', id: 'SH-1048', titulo: 'Terminó 1 h antes', quien: 'Familia Paz', monto: 126, hace: '5 h' },
-  { tipo: 'disp', icono: 'scale', tono: 'warn', id: 'SH-1033', titulo: 'Tareas incompletas', quien: 'Familia Mejía', monto: 113, hace: '2 d' },
-  { tipo: 'audit', icono: 'pill', tono: 'warn', id: 'SH-1039', titulo: 'Sin medicina', quien: 'Karla Reyes', monto: 112, hace: '1 d', nota: 'Ayudé con el baño, comió bien, caminamos 10 minutos.', ia: [['pill', 'bad', 'Medicina: no registrada'], ['heart', 'neu', 'Signos vitales: no registrados'], ['check', 'ok', 'Sin riesgos'], ['smile', 'ok', 'Ánimo 8/10']] },
-  { tipo: 'audit', icono: 'pin', tono: 'warn', id: 'SH-1061', titulo: 'Llegada a 240 m', quien: 'Pedro Lara', monto: 96, hace: '6 h', nota: 'Estaba en casa de su hija, a dos cuadras.', ia: [['pin', 'bad', 'Llegada a 240 m'], ['qr', 'bad', 'Sin QR'], ['heart', 'neu', 'Signos vitales: no registrados'], ['smile', 'neu', 'Ánimo 7/10']] },
+  { tipo: 'risk', icono: 'alert', tono: 'bad', id: 'SH-1043', titulo: 'Riesgo 81', quien: 'Luis Ortega', monto: 660, hace: 'mañana' },
+  { tipo: 'audit', icono: 'shield', tono: 'bad', id: 'SH-1055', titulo: 'Caída reportada', quien: 'Ana Martínez', monto: 700, hace: '3 h', nota: 'Resbaló en el baño, no se golpeó la cabeza, está estable.', ia: [['alert', 'bad', 'Caída · ALTO'], ['pill', 'neu', 'Sin medicina requerida'], ['heart', 'neu', 'Signos vitales: no registrados'], ['smile', 'warn', 'Ánimo 5/10']] },
+  { tipo: 'disp', icono: 'scale', tono: 'warn', id: 'SH-1048', titulo: 'Terminó 1 h antes', quien: 'Familia Paz', monto: 600, hace: '5 h' },
+  { tipo: 'disp', icono: 'scale', tono: 'warn', id: 'SH-1033', titulo: 'Tareas incompletas', quien: 'Familia Mejía', monto: 540, hace: '2 d' },
+  { tipo: 'audit', icono: 'pill', tono: 'warn', id: 'SH-1039', titulo: 'Sin medicina', quien: 'Karla Reyes', monto: 600, hace: '1 d', nota: 'Ayudé con el baño, comió bien, caminamos 10 minutos.', ia: [['pill', 'bad', 'Medicina: no registrada'], ['heart', 'neu', 'Signos vitales: no registrados'], ['check', 'ok', 'Sin riesgos'], ['smile', 'ok', 'Ánimo 8/10']] },
+  { tipo: 'audit', icono: 'pin', tono: 'warn', id: 'SH-1061', titulo: 'Llegada a 240 m', quien: 'Pedro Lara', monto: 900, hace: '6 h', nota: 'Estaba en casa de su hija, a dos cuadras.', ia: [['pin', 'bad', 'Llegada a 240 m'], ['qr', 'bad', 'Sin QR'], ['heart', 'neu', 'Signos vitales: no registrados'], ['smile', 'neu', 'Ánimo 7/10']] },
 ]
 
 export const FACTORES_RIESGO: [string, string, number][] = [
@@ -45,7 +45,7 @@ export const RESERVAS = [
 export const EVIDENCIA_DISPUTA: [string, 'ok' | 'warn' | 'neu' | 'bad', string, string][] = [
   ['pin', 'ok', 'Llegada 07:02', '22 m'],
   ['clock', 'warn', 'Salida 08:58', 'debía 10:00'],
-  ['mic', 'neu', '“Paciente con dolor”', ''],
+  ['pen', 'neu', '“Paciente con dolor”', ''],
   ['scale', 'bad', 'Familia disputa', ''],
 ]
 

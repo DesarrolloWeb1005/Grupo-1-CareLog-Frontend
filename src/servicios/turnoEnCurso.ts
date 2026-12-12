@@ -25,7 +25,7 @@ export async function cerrarTurno(datos: { nota: string; conMedicina: boolean; q
   if (datos.nota.length > MAX_NOTA) throw new ErrorApi(400, 'La nota supera los 10 000 caracteres')
   if (!datos.qrSalida) throw new ErrorApi(403, 'Falta escanear el QR de salida')
   if (datos.distancia > RADIO_METROS) throw new ErrorApi(403, 'Estás a más de 100 m del domicilio')
-  return espera({ enRevision: !datos.conMedicina, pagoNeto: 114.3 })
+  return espera({ enRevision: !datos.conMedicina, pagoNeto: 630 })
 }
 
 export interface Incidente {
@@ -38,7 +38,15 @@ export interface Incidente {
 export const reportarIncidente = (_i: Incidente) => espera({ ok: true })
 
 export const obtenerGanancias = () =>
-  espera({ disponible: 842.6, en24h: 228.6, enRevision: 100.8, mes: 2140, semana: SEMANA_GANANCIAS, totalSemana: 571.5, movimientos: MOVIMIENTOS_CUIDADOR })
+  espera({
+    disponible: 2842.6,
+    en24h: 630,
+    enRevision: 540,
+    mes: 5140,
+    semana: SEMANA_GANANCIAS,
+    totalSemana: 3861,
+    movimientos: MOVIMIENTOS_CUIDADOR,
+  })
 export const retirar = (_monto: number) => espera({ ok: true })
 export const abrirDisputaCuidador = (_turnoId: string, _motivo: string, _descripcion: string) => espera({ estado: 'ABIERTA' })
 

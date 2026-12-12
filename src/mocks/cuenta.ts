@@ -1,3 +1,4 @@
+import { dinero } from '../lib/pagos'
 export interface Movimiento {
   id: string
   icono: string
@@ -10,13 +11,21 @@ export interface Movimiento {
 }
 
 export const MOVIMIENTOS_CUIDADOR: Movimiento[] = [
-  { id: 'SH-1042', icono: 'heart', tono: 'neu', titulo: 'SH-1042', detalle: 'hoy · retenido', monto: '$114.30' },
-  { id: 'SH-1039', icono: 'pill', tono: 'warn', titulo: 'SH-1039', detalle: 'sáb · revisión', monto: '$100.80', disputable: { restante: '23 h 12 min' } },
-  { id: 'SH-1031', icono: 'check', tono: 'ok', titulo: 'SH-1031', detalle: 'jue · liberado', monto: '$114.30' },
-  { id: 'retiro', icono: 'upload', tono: 'neu', titulo: 'Retiro', detalle: 'mié · banco', monto: '−$640' },
+  { id: 'SH-1042', icono: 'heart', tono: 'neu', titulo: 'SH-1042', detalle: 'hoy · retenido', monto: dinero(630) },
+  { id: 'SH-1039', icono: 'pill', tono: 'warn', titulo: 'SH-1039', detalle: 'sáb · revisión', monto: dinero(540), disputable: { restante: '23 h 12 min' } },
+  { id: 'SH-1031', icono: 'check', tono: 'ok', titulo: 'SH-1031', detalle: 'jue · liberado', monto: dinero(810) },
+  { id: 'retiro', icono: 'upload', tono: 'neu', titulo: 'Retiro', detalle: 'mié · banco', monto: `−${dinero(640)}` },
 ]
 
-export const SEMANA_GANANCIAS: [string, number][] = [['Lun', 114], ['Mar', 0], ['Mié', 0], ['Jue', 126], ['Vie', 190], ['Sáb', 100], ['Dom', 40]]
+export const SEMANA_GANANCIAS: [string, number][] = [
+  ['Lun', 630],
+  ['Mar', 0],
+  ['Mié', 0],
+  ['Jue', 810],
+  ['Vie', 1521],
+  ['Sáb', 540],
+  ['Dom', 360],
+]
 
 export interface Certificacion {
   id: string

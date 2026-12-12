@@ -50,7 +50,7 @@ export function Inicio() {
             <Tile icon="pin" value="38 m" label="llegó 09:04" />
             <Tile icon="qr" value="QR" label="verificado" />
             <Tile icon="pill" value="12:30" label="medicina" tone="warn" />
-            <Tile icon="lock" value={dinero(calcularPago(activo).bruto).replace('.00', '')} label="retenido" />
+            <Tile icon="lock" value={dinero(calcularPago(activo).bruto)} label="retenido"/>
           </Stats>
         </Card>
       ) : (

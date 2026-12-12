@@ -112,7 +112,7 @@ function Auditoria({ p, toast }: { p: Pendiente; toast: (m: string, i?: string) 
       <Encabezado p={p} />
       <div className="split">
         <div>
-          <div className="lab"><Icon name="mic" size="s" />Nota</div>
+         <div className="lab"><Icon name="pen" size="s" />Nota</div>
           <div className="tile static" style={{ fontSize: '.9375rem', color: 'var(--text-2)', minHeight: 0 }}>“{p.nota}”</div>
         </div>
         <div>
@@ -175,9 +175,9 @@ function Disputa({ p, toast }: { p: Pendiente; toast: (m: string, i?: string) =>
             {([[100, 'Cuidador'], [67, 'Horas'], [50, '50/50'], [0, 'Familia']] as const).map(([v, l]) => <Chip key={l} activo={reparto === v} onClick={() => setReparto(v)}>{l}</Chip>)}
           </div>
           <div className="g g3" style={{ gap: 8 }}>
-            <Tile icon="award" value={dinero(alCuidador - comision).replace('.00', '')} label="cuidador" />
-            <Tile icon="users" value={dinero(reembolso).replace('.00', '')} label="familia" tone="neu" />
-            <Tile icon="dollar" value={dinero(comision).replace('.00', '')} label="plataforma" tone="neu" />
+            <Tile icon="award" value={dinero(alCuidador - comision)} label="cuidador" />
+            <Tile icon="users" value={dinero(reembolso)} label="familia" tone="neu" />
+            <Tile icon="dollar" value={dinero(comision)} label="plataforma" tone="neu" />
           </div>
           <div className="sub" style={{ marginTop: 8 }}>Fondos retenidos: {dinero(p.monto)}</div>
           <Button variante="pri" block icon="check" disabled={!valido} onClick={() => setConfirmar(true)} style={{ marginTop: 14 }}>Liquidar</Button>

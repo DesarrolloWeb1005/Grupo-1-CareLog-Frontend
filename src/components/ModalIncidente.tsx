@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { Button, Flag, Icon, Modal, Switch, Textarea, useToast } from './ui'
+import { Button, Flag, Icon, Modal, Switch, Textarea } from './ui'
 import { reportarIncidente, type Incidente } from '../servicios/turnoEnCurso'
 import { TIPOS_INCIDENTE } from '../mocks/cuenta'
-import { useDictado } from '../lib/useDictado'
 
 const GRAVEDADES: ['LOW' | 'MEDIUM' | 'HIGH', string, 'neu' | 'warn' | 'bad'][] = [['LOW', 'Bajo', 'neu'], ['MEDIUM', 'Medio', 'warn'], ['HIGH', 'Alto', 'bad']]
 
 /** Reportar incidente durante el turno. Steve (S4): sin endpoint todavía; `reportarIncidente` está simulado. */
 export function ModalIncidente({ abierto, onCerrar, turno }: { abierto: boolean; onCerrar: () => void; turno: string }) {
-  const toast = useToast()
   const [tipo, setTipo] = useState<string | null>(null)
   const [gravedad, setGravedad] = useState<Incidente['gravedad']>('MEDIUM')
   const [nota, setNota] = useState('')
@@ -16,7 +14,6 @@ export function ModalIncidente({ abierto, onCerrar, turno }: { abierto: boolean;
   const [familia, setFamilia] = useState(true)
   const [enviado, setEnviado] = useState(false)
   const [enviando, setEnviando] = useState(false)
-  const dictado = useDictado((t) => setNota((n) => (n ? `${n} ${t}` : t)))
 
   const alto = gravedad === 'HIGH'
   const tipoActual = TIPOS_INCIDENTE.find((t) => t[0] === tipo)
@@ -32,11 +29,6 @@ export function ModalIncidente({ abierto, onCerrar, turno }: { abierto: boolean;
     setEnviando(false)
     setEnviado(true)
   }
-  const dictar = () => {
-    if (!dictado.soportado) return toast('Tu navegador no permite dictar. Escribe la nota.', 'mic')
-    dictado.grabando ? dictado.detener() : dictado.iniciar()
-  }
-
   return (
     <Modal abierto={abierto} titulo="Reportar incidente" subtitulo={`Sra. Davis · ${turno}`} onCerrar={cerrar}>
       {enviado ? (
@@ -77,7 +69,6 @@ export function ModalIncidente({ abierto, onCerrar, turno }: { abierto: boolean;
           <Textarea etiqueta="Descripción del incidente" rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej.: resbaló al levantarse, no se golpeó la cabeza" />
           <div className="row" style={{ gap: 8, marginTop: 8 }}>
             <Button sm variante={foto ? 'pri' : undefined} icon={foto ? 'check' : 'camera'} onClick={() => setFoto((v) => !v)}>{foto ? '1 foto' : 'Foto'}</Button>
-            <Button sm icon={dictado.grabando ? 'x' : 'mic'} onClick={dictar}>{dictado.grabando ? 'Detener' : 'Dictar'}</Button>
           </div>
           <div className="irow">
             <span className="grow"><Icon name="users" size="s" />Avisar a la familia</span>
