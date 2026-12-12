@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Bar, Button, Card, Estado, Flag, Icon, Note, PageHeader } from '../../components/ui'
-import { QrFalso } from './QrFalso'
+import { QRCodeSVG } from 'qrcode.react'
 import { generarQr, obtenerTurno } from '../../servicios/turnos'
 import { useAsync } from '../../lib/useAsync'
 
@@ -55,7 +55,15 @@ export function QrTurno() {
           <div style={{ width: 240, height: 240, display: 'grid', placeItems: 'center', background: 'var(--sunken)', borderRadius: 12 }}>
             {generando ? <span className="spin" /> : <Icon name="qr" size="xl" />}
           </div>
-        ) : <QrFalso token={token} />}
+        ) : <div className="issue52-qr-real">
+            <QRCodeSVG
+              value={token}
+              size={240}
+              level="M"
+              marginSize={4}
+              title="Código QR del turno"
+            />
+          </div>}
         <div style={{ width: 240 }}>
           <Bar value={(restante / VIGENCIA) * 100} color={restante < 60 ? 'var(--danger)' : 'var(--acc)'} />
           <div className="mono" style={{ marginTop: 6 }} aria-live="off">{expirado ? 'Expirado' : `Vence en ${mm}:${ss}`}</div>

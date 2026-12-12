@@ -5,6 +5,7 @@ import {
   desplazarAlNorte,
   type Coordenadas,
 } from "../../lib/geo";
+import { EscanerQr } from '../../components/EscanerQr';
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -54,7 +55,7 @@ export function TurnoEnCurso() {
     "simulada",
   );
   const [minutos] = useState(4);
-  const [qrEntrada, setQrEntrada] = useState(false);
+  const [qrEntrada, setQrEntrada] = useState<string | null>(null);
   const [llego, setLlego] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
 
@@ -69,7 +70,8 @@ export function TurnoEnCurso() {
   // Paso 3
   const [nota, setNota] = useState("");
   const [conMedicina, setConMedicina] = useState(true);
-  const [qrSalida, setQrSalida] = useState(false);
+  const [qrSalida, setQrSalida] = useState<string | null>(null);
+  const [escaner, setEscaner] = useState<'entrada' | 'salida' | null>(null);
   const [cerrando, setCerrando] = useState(false);
   const [resultado, setResultado] = useState<{
     enRevision: boolean;
@@ -79,7 +81,7 @@ export function TurnoEnCurso() {
   const distancia = distanciaMetros(ubicacionCuidador, DOMICILIO_TURNO_DEMO);
   const dentroRadio = distancia <= RADIO_METROS;
   const dentroVentana = Math.abs(minutos) <= VENTANA_MINUTOS;
-  const puedeLlegar = dentroRadio && dentroVentana && qrEntrada && !llego;
+  const puedeLlegar = dentroRadio && dentroVentana && Boolean(qrEntrada) && !llego
   const hechas = Object.values(tareas).filter(Boolean).length;
   const hora = new Date(2026, 11, 7, 9, minutos).toTimeString().slice(0, 5);
 
@@ -135,7 +137,11 @@ export function TurnoEnCurso() {
   const llegada = async () => {
     setConfirmando(true);
     try {
-      await confirmarLlegada({ distancia, minutos, qrLeido: qrEntrada });
+      await confirmarLlegada({
+        distancia,
+        minutos,
+        qrToken: qrEntrada ?? '',
+      });
       setLlego(true);
       toast("Llegada confirmada", "pin");
     } catch (e) {
@@ -148,7 +154,12 @@ export function TurnoEnCurso() {
   const cerrar = async () => {
     setCerrando(true);
     try {
-      const r = await cerrarTurno({ nota, conMedicina, qrSalida, distancia });
+      const r = await cerrarTurno({
+        nota,
+        conMedicina,
+        qrToken: qrSalida ?? '',
+        distancia,
+      });
       setResultado(r);
       toast("Turno cerrado", "send");
     } catch (e) {
@@ -223,14 +234,10 @@ export function TurnoEnCurso() {
                   tone={dentroVentana ? "ok" : "bad"}
                 />
                 <Tile
-                  icon={qrEntrada ? "check" : "x"}
+                  icon={qrEntrada ? 'check' : 'x'}
                   value="QR"
                   label="código"
-                  tone={qrEntrada ? "ok" : "bad"}
-                  onClick={() => {
-                    setQrEntrada(true);
-                    toast("QR leído", "qr");
-                  }}
+                  tone={qrEntrada ? 'ok' : 'bad'}
                 />
               </Stats>
               <div style={{ display: "grid", gap: 10 }}>
@@ -274,10 +281,7 @@ export function TurnoEnCurso() {
                 <Button
                   sm
                   icon="camera"
-                  onClick={() => {
-                    setQrEntrada(true);
-                    toast("QR leído", "qr");
-                  }}
+                  onClick={() => setEscaner('entrada')}
                 >
                   Escanear QR del cliente
                 </Button>
@@ -534,10 +538,7 @@ export function TurnoEnCurso() {
                     <Button
                       sm
                       icon="camera"
-                      onClick={() => {
-                        setQrSalida(true);
-                        toast("QR leído", "qr");
-                      }}
+                      onClick={() => setEscaner('salida')}
                     >
                       Escanear
                     </Button>
@@ -572,6 +573,27 @@ export function TurnoEnCurso() {
         abierto={incidente}
         onCerrar={() => setIncidente(false)}
         turno="SH-1042"
+      />
+      <EscanerQr
+        abierto={escaner !== null}
+        titulo={
+          escaner === 'salida'
+            ? 'Escanear QR de salida'
+            : 'Escanear QR de entrada'
+        }
+        onCerrar={() => setEscaner(null)}
+        onEscaneado={(token) => {
+          if (escaner === 'entrada') {
+            setQrEntrada(token)
+          }
+
+          if (escaner === 'salida') {
+            setQrSalida(token)
+          }
+
+          toast('Código QR capturado', 'qr')
+          setEscaner(null)
+        }}
       />
     </>
   );
