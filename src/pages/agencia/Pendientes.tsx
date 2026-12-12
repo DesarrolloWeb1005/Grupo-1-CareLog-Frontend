@@ -97,14 +97,23 @@ function Auditoria({ p, toast }: { p: Pendiente; toast: (m: string, i?: string) 
   const [confirmar, setConfirmar] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const liberar = async () => {
+    if (ocupado) return
     setOcupado(true)
+
     try {
       await liberarPago(p.id)
-      toast('Pago liberado')
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'No se pudo liberar el pago', 'alert')
-      setOcupado(false)
+
       setConfirmar(false)
+      toast(`Pago de ${dinero(p.monto)} liberado`, 'check')
+    } catch (e) {
+      toast(
+        e instanceof Error
+          ? e.message
+          : 'No se pudo liberar el pago.',
+        'alert',
+      )
+    } finally {
+      setOcupado(false)
     }
   }
   return (
@@ -127,8 +136,39 @@ function Auditoria({ p, toast }: { p: Pendiente; toast: (m: string, i?: string) 
         <Button icon="send" onClick={async () => { await pedirAclaracion(p.id); toast('Aclaración pedida', 'send') }}>Preguntar</Button>
         <Button variante="pri" icon="check" onClick={() => setConfirmar(true)}>Liberar {dinero(p.monto)}</Button>
       </div>
-      <Confirmar abierto={confirmar} titulo="Liberar pago" subtitulo={`${p.id} · ${p.quien}`} icono="check" textoConfirmar={`Liberar ${dinero(p.monto)}`} cargando={ocupado} onConfirmar={liberar} onCerrar={() => setConfirmar(false)}>
-        <Note icon="alert">Se aprueba el registro y se libera el pago al cuidador. Esta acción no se puede deshacer.</Note>
+      <Confirmar
+        abierto={confirmar}
+        titulo="Liberar pago"
+        subtitulo={`${p.id} · ${p.quien}`}
+        icono="check"
+        textoConfirmar={`Liberar ${dinero(p.monto)}`}
+        cargando={ocupado}
+        onConfirmar={liberar}
+        onCerrar={() => {
+          if (!ocupado) setConfirmar(false)
+        }}
+      >
+        <div className="sl">
+          <span>Turno</span>
+          <b>{p.id}</b>
+        </div>
+
+        <div className="sl">
+          <span>Destinatario</span>
+          <b>{p.quien}</b>
+        </div>
+
+        <div className="sl tot">
+          <span>Monto a liberar</span>
+          <b>{dinero(p.monto)}</b>
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          <Note tone="warn" icon="alert">
+            Se aprobará el registro y se liberará el pago.
+            Esta operación no se podrá deshacer.
+          </Note>
+        </div>
       </Confirmar>
     </Card>
   )

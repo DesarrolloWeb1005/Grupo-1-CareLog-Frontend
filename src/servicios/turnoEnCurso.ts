@@ -6,6 +6,9 @@
  */
 import { CERTIFICACIONES_CUIDADOR, MOVIMIENTOS_CUIDADOR, SEMANA_GANANCIAS, type Certificacion } from '../mocks/cuenta'
 import { ErrorApi } from '../lib/errores'
+import { dinero } from '../lib/pagos'
+import { desglosarRetiro, validarRetiro } from '../lib/retiros'
+import type { Movimiento } from '../mocks/cuenta'
 
 const espera = <T>(valor: T, ms = 250) => new Promise<T>((r) => setTimeout(() => r(valor), ms))
 
@@ -78,18 +81,54 @@ export interface Incidente {
   avisarFamilia: boolean
 }
 export const reportarIncidente = (_i: Incidente) => espera({ ok: true })
+let saldoDisponible = 2842.6
+let retirosSimulados: Movimiento[] = []
 
 export const obtenerGanancias = () =>
   espera({
-    disponible: 2842.6,
+    disponible: saldoDisponible,
     en24h: 630,
     enRevision: 540,
     mes: 5140,
     semana: SEMANA_GANANCIAS,
     totalSemana: 3861,
-    movimientos: MOVIMIENTOS_CUIDADOR,
+    movimientos: [
+      ...retirosSimulados,
+      ...MOVIMIENTOS_CUIDADOR,
+    ],
   })
-export const retirar = (_monto: number) => espera({ ok: true })
+
+/**
+ * Retiro local simulado.
+ * No envía dinero ni almacena la cuenta bancaria completa.
+ */
+export async function retirar(monto: number, cuenta: string) {
+  const error = validarRetiro(
+    monto,
+    saldoDisponible,
+    cuenta,
+  )
+
+  if (error) throw new ErrorApi(400, error)
+  const { neto, comision } = desglosarRetiro(monto)
+  const ultimos4 = cuenta.replace(/\D/g, '').slice(-4)
+  await espera(null)
+
+  saldoDisponible = +(saldoDisponible - monto).toFixed(2)
+  retirosSimulados = [
+    {
+      id: `retiro-${Date.now()}`,
+      icono: 'upload',
+      tono: 'neu',
+      titulo: 'Retiro solicitado',
+      detalle: `Cuenta •••• ${ultimos4} · Comisión ${dinero(comision)} · Neto ${dinero(neto)}`,
+      monto: `−${dinero(monto)}`,
+    },
+    ...retirosSimulados,
+  ]
+
+  return { ok: true, monto, comision, neto }
+}
 export const abrirDisputaCuidador = (_turnoId: string, _motivo: string, _descripcion: string) => espera({ estado: 'ABIERTA' })
 
 let certificaciones: Certificacion[] = CERTIFICACIONES_CUIDADOR.map((c) => ({ ...c }))

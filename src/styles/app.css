@@ -356,3 +356,127 @@
     min-height: 240px;
   }
 }
+
+/* Issue #50: Modales de pagos */
+.issue50-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.issue50-campo {
+  display: grid;
+  gap: 8px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.issue50-campo .inp {
+  width: 100%;
+  min-width: 0;
+}
+
+.issue50-campo input {
+  min-width: 0;
+  width: 100%;
+}
+
+.issue50-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.issue50-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.issue50-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--acc);
+}
+
+.issue50-metodo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--e2);
+}
+
+.issue50-metodo .sub {
+  margin-top: 5px;
+}
+
+.issue50-pendiente {
+  display: grid;
+  gap: 10px;
+}
+
+.issue50-pendiente > .btn {
+  justify-self: start;
+}
+
+.issue50-desglose {
+  padding: 14px 16px;
+  background: var(--pri-faint);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.issue50-movimiento {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.issue50-movimiento .grow {
+  min-width: 0;
+  flex: 1;
+}
+
+.issue50-movimiento:hover .grow b {
+  color: var(--pri-text);
+}
+
+.issue50-movimiento:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 5px;
+  border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+  .issue50-dos {
+    grid-template-columns: 1fr;
+  }
+
+  .issue50-metodo {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .issue50-pendiente > .btn {
+    width: 100%;
+  }
+}
