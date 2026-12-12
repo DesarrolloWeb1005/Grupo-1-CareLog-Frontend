@@ -1,0 +1,48 @@
+name: carelog-frontend
+
+services:
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: CareLogFrontend
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+
+    environment:
+      NODE_ENV: development
+
+      VITE_API_URL: "${VITE_API_URL:-http://localhost:3000}"
+
+      VITE_GOOGLE_MAPS_KEY: "${VITE_GOOGLE_MAPS_KEY:-}"
+
+      CHOKIDAR_USEPOLLING: "true"
+
+    volumes:
+      - .:/app
+      - frontend_node_modules:/app/node_modules
+
+    command:
+      - npm
+      - run
+      - dev
+      - --
+      - --host
+      - 0.0.0.0
+
+    networks:
+      - carelog-network
+
+
+volumes:
+  frontend_node_modules:
+
+
+networks:
+  carelog-network:
+    external: true
+    name: carelog-network
