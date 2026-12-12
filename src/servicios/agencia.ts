@@ -1,9 +1,12 @@
 /**
  * Servicio de la agencia (panel, pendientes, en vivo). HOY simulado con src/mocks/agencia.ts.
- * Steve (S5): `liberarPago` → `PUT /care-records/:id/review`, `liquidarDisputa` → `PUT /disputes/:id/resolve`.
+ * Resolver una disputa real usa PUT /disputes/:id/resolve. Revisar una nota
+ * de cuidado no equivale a liberar manualmente un pago.
  * Sin endpoint todavía: las lecturas (registros, disputas, turnos del día, contadores del panel).
  */
 import { useSyncExternalStore } from 'react'
+import { contarPendientes } from '../lib/pendientes'
+import { calcularReparto } from '../lib/repartos'
 import { EN_VIVO, PENDIENTES, type Pendiente } from '../mocks/agencia'
 
 const espera = <T>(valor: T, ms = 200) => new Promise<T>((r) => setTimeout(() => r(valor), ms))
@@ -19,7 +22,7 @@ export const suscribirPendientes = (cb: () => void) => {
 }
 export const instantaneaPendientes = () => pendientes
 export const usePendientes = () => useSyncExternalStore(suscribirPendientes, instantaneaPendientes)
-export const useCantidadPendientes = () => usePendientes().length
+export const useCantidadPendientes = () => contarPendientes(usePendientes()).total
 
 function quitar(id: string) {
   pendientes = pendientes.filter((p) => p.id !== id)
@@ -27,13 +30,13 @@ function quitar(id: string) {
 }
 
 export async function liberarPago(id: string) {
+  await espera(null)
   const actual = pendientes.find((p) => p.id === id)
 
   if (!actual || actual.tipo !== 'audit') {
     throw new Error('La auditoría ya fue resuelta')
   }
 
-  await espera(null)
   quitar(id)
 
   return { ok: true }
@@ -44,6 +47,7 @@ export async function abrirDisputa(
   motivo: string,
   descripcion: string,
 ) {
+  await espera(null)
   const actual = pendientes.find((p) => p.id === id)
 
   if (!actual || actual.tipo !== 'audit') {
@@ -62,8 +66,6 @@ export async function abrirDisputa(
       'La descripción debe tener entre 10 y 1000 caracteres',
     )
   }
-
-  await espera(null)
 
   pendientes = pendientes.map((p) =>
     p.id === id
@@ -87,6 +89,7 @@ export async function pedirAclaracion(
   id: string,
   mensaje: string,
 ) {
+  await espera(null)
   const actual = pendientes.find((p) => p.id === id)
 
   if (!actual || actual.tipo !== 'audit') {
@@ -102,8 +105,6 @@ export async function pedirAclaracion(
     )
   }
 
-  await espera(null)
-
   pendientes = pendientes.map((p) =>
     p.id === id
       ? { ...p, aclaracion: mensaje.trim() }
@@ -118,21 +119,18 @@ export async function liquidarDisputa(
   id: string,
   porcentajeCuidador: number,
 ) {
+  await espera(null)
   const actual = pendientes.find((p) => p.id === id)
 
   if (!actual || actual.tipo !== 'disp') {
     throw new Error('La disputa ya no está disponible')
   }
 
-  if (
-    !Number.isFinite(porcentajeCuidador) ||
-    porcentajeCuidador < 0 ||
-    porcentajeCuidador > 100
-  ) {
-    throw new Error('El reparto debe estar entre 0 y 100 %')
+  const reparto = calcularReparto(actual.monto, porcentajeCuidador)
+  if (reparto.diferencia !== 0 || reparto.total !== actual.monto) {
+    throw new Error('El reparto no coincide con los fondos retenidos')
   }
 
-  await espera(null)
   quitar(id)
 
   return { ok: true }

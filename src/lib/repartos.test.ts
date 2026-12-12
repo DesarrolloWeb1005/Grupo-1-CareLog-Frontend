@@ -33,3 +33,19 @@ describe("Repartos de pagos", () => {
     expect(() => calcularReparto(600, 110)).toThrow();
   });
 });
+
+it("balancea todos los centavos para distintos importes y porcentajes", () => {
+  for (const retenido of [0, 1, 5, 15, 99, 101, 60003, 10999999]) {
+    for (let porcentaje = 0; porcentaje <= 100; porcentaje += 1) {
+      const reparto = calcularReparto(retenido / 100, porcentaje);
+      const neto = Math.round(reparto.netoCuidador * 100);
+      const familia = Math.round(reparto.familia * 100);
+      const comision = Math.round(reparto.comision * 100);
+      expect(Math.min(neto, familia, comision)).toBeGreaterThanOrEqual(0);
+      expect(neto + familia + comision).toBe(retenido);
+      expect(comision).toBe(Math.round((neto + comision) / 10));
+      expect(reparto.diferencia).toBe(0);
+    }
+  }
+  expect(() => calcularReparto(0.015, 50)).toThrow();
+});

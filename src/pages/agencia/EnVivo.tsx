@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Bar, Button, Chip, Estado, IGrid, Meta, PageHeader, StateBadge, Icon } from '../../components/ui'
 import { listarEnVivo } from '../../servicios/agencia'
+import { colorRiesgo, textoRiesgo } from '../../lib/riesgo'
 import { useAsync } from '../../lib/useAsync'
 import type { EstadoTurno } from '../../lib/estados'
 
 const FILTROS: ['all' | EstadoTurno, string][] = [['all', 'Todos'], ['IN_PROGRESS', 'En curso'], ['CLAIMED', 'Asignado'], ['PUBLISHED', 'Sin cuidador']]
-const colorRiesgo = (r: number) => (r > 75 ? 'var(--danger)' : r > 50 ? 'var(--warn)' : 'var(--acc)')
-const textoRiesgo = (r: number) => (r > 75 ? 'var(--danger-text)' : r > 50 ? 'var(--warn-text)' : 'var(--text-2)')
 
 /** Turnos del día con su riesgo, ordenados de mayor a menor. Se refresca cada 30 s. */
 export function EnVivo() {
