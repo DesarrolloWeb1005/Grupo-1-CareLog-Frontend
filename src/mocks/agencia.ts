@@ -13,6 +13,9 @@ export interface Pendiente {
   hace: string
   nota?: string
   ia?: [string, 'ok' | 'bad' | 'warn' | 'neu', string][]
+  motivoDisputa?: string
+  descripcionDisputa?: string
+  aclaracion?: string
 }
 
 export const TIPOS_PENDIENTE: Record<'all' | TipoPendiente, [string, string]> = {
