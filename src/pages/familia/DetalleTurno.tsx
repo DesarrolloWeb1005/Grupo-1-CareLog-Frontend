@@ -84,6 +84,20 @@ export function DetalleTurno() {
         <Steps estado={t.estado} horas={HORAS_ESTADO} />
       </Card>
 
+      {t.tareas && t.tareas.length > 0 && (
+        <Card style={{ marginTop: 16 }}>
+          <b>Tareas del turno ({t.tareas.length})</b>
+
+          <ul className="issue49-tareas-detalle">
+            {t.tareas.map((tarea, indice) => (
+              <li key={`${tarea.descripcion}-${indice}`}>
+                {tarea.descripcion} —{' '}
+                {tarea.obligatoria ? 'Obligatoria' : 'Opcional'}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {t.auditoria && <div style={{ marginTop: 16 }}><Note tone="warn" icon="pill">Falta registrar la medicina. Pago en revisión.</Note></div>}
       {t.estado === 'COMPLETED' && (
         <div style={{ marginTop: 16 }}><Note icon="clock">Puedes abrir una disputa durante las 24 h previas a la liquidación. Quedan <b>23 h 12 min</b>.</Note></div>

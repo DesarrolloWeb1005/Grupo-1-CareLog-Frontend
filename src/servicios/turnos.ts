@@ -4,7 +4,15 @@
  * (`POST /shifts`, `PUT /shifts`, `POST /shifts/cancel`, `POST /disputes`…). Las pantallas no cambian.
  * `GET /shifts`, `GET /shifts/:id` y el listado de cuidadores aún no existen en el backend.
  */
-import { CUIDADORES, MOVIMIENTOS, TURNOS, type Cuidador, type Movimiento, type Turno } from '../mocks/turnos'
+import {
+  CUIDADORES,
+  MOVIMIENTOS,
+  TURNOS,
+  type Cuidador,
+  type Movimiento,
+  type Turno,
+  type TareaTurno,
+} from '../mocks/turnos'
 import { calcularPago } from '../lib/pagos'
 
 const espera = <T>(valor: T, ms = 180) => new Promise<T>((r) => setTimeout(() => r(valor), ms))
@@ -22,6 +30,10 @@ export interface NuevoTurno {
   horas: number
   tarifa: number
   bono: number
+  inicioISO: string
+  finISO: string
+  tareas: TareaTurno[]
+  certificaciones: string[]
 }
 
 export const listarTurnos = () => espera([...turnos])
@@ -57,6 +69,10 @@ export async function crearTurno(n: NuevoTurno): Promise<Turno> {
     horas: n.horas,
     tarifa: n.tarifa,
     bono: n.bono,
+    inicioISO: n.inicioISO,
+    finISO: n.finISO,
+    tareas: n.tareas.map((t) => ({ ...t })),
+    certificaciones: [...n.certificaciones],
     estado: 'DRAFT',
     cuidadorId: null,
     pestana: 'next',
