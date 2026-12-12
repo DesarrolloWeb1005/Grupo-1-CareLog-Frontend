@@ -13,19 +13,61 @@ export const RADIO_METROS = 100
 export const VENTANA_MINUTOS = 15
 export const MAX_NOTA = 10000
 
-export async function confirmarLlegada(datos: { distancia: number; minutos: number; qrLeido: boolean }) {
-  if (datos.distancia > RADIO_METROS) throw new ErrorApi(403, 'Estás a más de 100 m del domicilio')
-  if (Math.abs(datos.minutos) > VENTANA_MINUTOS) throw new ErrorApi(409, 'Fuera de la ventana de ±15 min')
-  if (!datos.qrLeido) throw new ErrorApi(403, 'Falta escanear el QR del cliente')
+export async function confirmarLlegada(datos: {
+  distancia: number
+  minutos: number
+  qrToken: string
+}) {
+  if (datos.distancia > RADIO_METROS) {
+    throw new ErrorApi(403, 'Estás a más de 100 m del domicilio')
+  }
+
+  if (Math.abs(datos.minutos) > VENTANA_MINUTOS) {
+    throw new ErrorApi(409, 'Fuera de la ventana de ±15 min')
+  }
+
+  if (!datos.qrToken.trim()) {
+    throw new ErrorApi(403, 'Falta escanear el QR del cliente')
+  }
+
+  // DEMO: aquí todavía no se valida la firma ni expiración del QR.
+  // Steve (S4): POST /shifts/check-in con token, lat y lng.
+
   return espera({ hora: '09:04' })
 }
 
-export async function cerrarTurno(datos: { nota: string; conMedicina: boolean; qrSalida: boolean; distancia: number }) {
-  if (!datos.nota.trim()) throw new ErrorApi(400, 'Escribe la nota del turno')
-  if (datos.nota.length > MAX_NOTA) throw new ErrorApi(400, 'La nota supera los 10 000 caracteres')
-  if (!datos.qrSalida) throw new ErrorApi(403, 'Falta escanear el QR de salida')
-  if (datos.distancia > RADIO_METROS) throw new ErrorApi(403, 'Estás a más de 100 m del domicilio')
-  return espera({ enRevision: !datos.conMedicina, pagoNeto: 630 })
+export async function cerrarTurno(datos: {
+  nota: string
+  conMedicina: boolean
+  qrToken: string
+  distancia: number
+}) {
+  if (!datos.nota.trim()) {
+    throw new ErrorApi(400, 'Escribe la nota del turno')
+  }
+
+  if (datos.nota.length > MAX_NOTA) {
+    throw new ErrorApi(
+      400,
+      'La nota supera los 10 000 caracteres',
+    )
+  }
+
+  if (!datos.qrToken.trim()) {
+    throw new ErrorApi(403, 'Falta escanear el QR de salida')
+  }
+
+  if (datos.distancia > RADIO_METROS) {
+    throw new ErrorApi(403, 'Estás a más de 100 m del domicilio')
+  }
+
+  // DEMO: la validación real del QR y los registros
+  // de cuidado se implementarán al integrar la API.
+
+  return espera({
+    enRevision: !datos.conMedicina,
+    pagoNeto: 630,
+  })
 }
 
 export interface Incidente {

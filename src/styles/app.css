@@ -232,3 +232,127 @@
   accent-color: var(--acc);
   cursor: pointer;
 }
+
+/* Issue #52: Cámara QR */
+
+.issue52-escaner {
+  display: grid;
+  gap: 14px;
+  padding: 18px 0 4px;
+}
+
+.issue52-lector {
+  width: 100%;
+  min-height: 280px;
+  overflow: hidden;
+  border: 2px solid var(--line-2);
+  border-radius: 14px;
+  background: #13252e;
+}
+
+.issue52-lector video {
+  width: 100%;
+  max-height: 400px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.issue52-lector button {
+  font: inherit;
+}
+
+.issue52-qr-real {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.issue52-qr-real svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Issue #52: Acceso al perfil desde el sidebar */
+.me .me-perfil {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  padding: 4px;
+  text-align: left;
+  border-radius: 10px;
+}
+
+.me .me-perfil .grow {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.me .me-perfil .grow b,
+.me .me-perfil .grow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me .me-perfil:focus-visible {
+  outline: 2px solid var(--acc-2);
+  outline-offset: 2px;
+}
+
+.me .me-perfil[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Issue #52: Perfil */
+.issue52-perfil-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.issue52-perfil-form {
+  display: grid;
+  gap: 14px;
+}
+
+.issue52-perfil-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.issue52-perfil-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--acc);
+}
+
+.issue52-perfil-acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+  .issue52-perfil-acciones {
+    justify-content: stretch;
+  }
+
+  .issue52-perfil-acciones button {
+    width: 100%;
+  }
+
+  .issue52-lector {
+    min-height: 240px;
+  }
+}

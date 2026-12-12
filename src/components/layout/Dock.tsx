@@ -139,11 +139,42 @@ export function Dock({ expandido, onAlternar }: { expandido: boolean; onAlternar
         </button>
 
         <div className="me">
-          <Avatar iniciales={sesion!.usuario.iniciales} size={38} />
-          <div className="grow lbl">
-            <b style={{ color: '#fff', fontSize: '.9rem' }}>{sesion!.usuario.nombre}</b>
-            <div style={{ fontSize: '.75rem', color: '#9FC3D3' }}>{sesion!.usuario.detalle}</div>
-          </div>
+          <button
+            type="button"
+            className="me-perfil"
+            aria-label={`Abrir perfil de ${sesion!.usuario.nombre}`}
+            aria-current={pathname === '/perfil' ? 'page' : undefined}
+            title="Mi perfil"
+            onClick={() => navegar('/perfil')}
+          >
+            <Avatar
+              iniciales={sesion!.usuario.iniciales}
+              size={38}
+            />
+
+            <span className="grow lbl">
+              <b
+                style={{
+                  display: 'block',
+                  color: '#fff',
+                  fontSize: '.9rem',
+                }}
+              >
+                {sesion!.usuario.nombre}
+              </b>
+
+              <span
+                style={{
+                  display: 'block',
+                  fontSize: '.75rem',
+                  color: '#9FC3D3',
+                }}
+              >
+                {sesion!.usuario.detalle}
+              </span>
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
