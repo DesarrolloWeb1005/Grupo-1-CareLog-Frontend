@@ -12,6 +12,11 @@ export interface Cuidador {
 
 export type Pestana = 'next' | 'act' | 'past'
 
+export interface TareaTurno {
+  descripcion: string
+  obligatoria: boolean
+}
+
 export interface Turno {
   id: string
   tipo: string
@@ -30,6 +35,10 @@ export interface Turno {
   pestana: Pestana
   /** Pago en revisión por falta de registro de medicina. */
   auditoria?: boolean
+  inicioISO?: string
+  finISO?: string
+  tareas?: TareaTurno[]
+  certificaciones?: string[]
 }
 
 export const CATEGORIAS: [string, string][] = [

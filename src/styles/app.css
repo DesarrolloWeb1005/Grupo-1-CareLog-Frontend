@@ -34,3 +34,159 @@
 .pin-leaflet { background: none; border: 0; }
 .leaflet-container { font-family: var(--f-ui); border-radius: 0; }
 .mpin.sel { z-index: 10; }
+
+/* Issue #49: Calendario y tareas de Nuevo Turno */
+.issue49-calendario {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+  padding: 16px;
+  background: var(--pri-faint);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.issue49-calendario .rdp-root {
+  color: var(--text);
+  --rdp-accent-color: var(--acc);
+  --rdp-accent-background-color: var(--pri-soft);
+  --rdp-day-height: 48px;
+  --rdp-day-width: 48px;
+  --rdp-day_button-height: 44px;
+  --rdp-day_button-width: 44px;
+  font-family: var(--f-ui);
+}
+
+.issue49-calendario .rdp-month_caption {
+  font-weight: 700;
+  font-size: 1.15rem;
+  text-transform: capitalize;
+}
+
+.issue49-calendario .rdp-day_button {
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.issue49-calendario .rdp-selected .rdp-day_button {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: var(--on-pri);
+}
+
+.issue49-calendario .rdp-disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.issue49-calendario .rdp-today:not(.rdp-selected) .rdp-day_button {
+  outline: 1px solid var(--acc);
+}
+
+.issue49-calendario button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.issue49-hora {
+  width: min(100%, 220px);
+  padding: 12px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+}
+
+.issue49-hora:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.issue49-agregar {
+  border-style: dashed;
+  color: var(--pri-text);
+}
+
+.issue49-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.issue49-tarea {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.issue49-tarea small {
+  color: var(--mute);
+  font-size: 0.72rem;
+}
+
+.issue49-tarea:hover {
+  border-color: var(--danger);
+}
+
+.issue49-tarea:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.issue49-tareas-detalle {
+  margin: 8px 0 0;
+  padding-left: 24px;
+  color: var(--text-2);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.issue49-resumen {
+  margin: 16px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.issue49-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.issue49-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--acc);
+}
+
+.issue49-error {
+  color: var(--danger-text);
+  margin: 8px 0;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 600px) {
+  .issue49-calendario {
+    padding: 8px 2px;
+  }
+
+  .issue49-calendario .rdp-root {
+    --rdp-day-height: 40px;
+    --rdp-day-width: 40px;
+    --rdp-day_button-height: 38px;
+    --rdp-day_button-width: 38px;
+  }
+}
