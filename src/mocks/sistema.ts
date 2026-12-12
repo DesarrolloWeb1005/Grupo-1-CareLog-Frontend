@@ -27,6 +27,7 @@ export interface Asiento {
   tipo: string
   turno: string
   icono: string
+  fecha: string
   tono: 'ok' | 'bad'
   lineas: LineaAsiento[]
 }
@@ -37,6 +38,7 @@ export const ASIENTOS: Asiento[] = [
     tipo: 'ESCROW_HOLD',
     turno: 'SH-1042',
     icono: 'lock',
+    fecha: '2026-12-07',
     tono: 'ok',
     lineas: [
       { cuenta: 'client_funding', debito: 700, credito: 0 },
@@ -48,6 +50,7 @@ export const ASIENTOS: Asiento[] = [
     tipo: 'SETTLEMENT',
     turno: 'SH-1031',
     icono: 'check',
+    fecha: '2026-12-04',
     tono: 'ok',
     lineas: [
       { cuenta: 'escrow_hold', debito: 900, credito: 0 },
@@ -60,6 +63,7 @@ export const ASIENTOS: Asiento[] = [
     tipo: 'PENALTY',
     turno: 'SH-1028',
     icono: 'x',
+    fecha: '2026-12-01',
     tono: 'bad',
     lineas: [
       { cuenta: 'client_funding', debito: 44, credito: 0 },

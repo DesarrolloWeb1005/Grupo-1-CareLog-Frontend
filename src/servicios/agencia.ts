@@ -26,23 +26,116 @@ function quitar(id: string) {
   avisar()
 }
 
-/** Libera el pago de una auditoría de nota (el registro queda aprobado). */
 export async function liberarPago(id: string) {
+  const actual = pendientes.find((p) => p.id === id)
+
+  if (!actual || actual.tipo !== 'audit') {
+    throw new Error('La auditoría ya fue resuelta')
+  }
+
   await espera(null)
   quitar(id)
+
+  return { ok: true }
 }
 
-export async function pedirAclaracion(_id: string) {
-  return espera({ ok: true })
+export async function abrirDisputa(
+  id: string,
+  motivo: string,
+  descripcion: string,
+) {
+  const actual = pendientes.find((p) => p.id === id)
+
+  if (!actual || actual.tipo !== 'audit') {
+    throw new Error('La auditoría ya no está disponible')
+  }
+
+  if (!motivo.trim()) {
+    throw new Error('Elegí un motivo')
+  }
+
+  if (
+    descripcion.trim().length < 10 ||
+    descripcion.trim().length > 1000
+  ) {
+    throw new Error(
+      'La descripción debe tener entre 10 y 1000 caracteres',
+    )
+  }
+
+  await espera(null)
+
+  pendientes = pendientes.map((p) =>
+    p.id === id
+      ? {
+          ...p,
+          tipo: 'disp',
+          icono: 'scale',
+          tono: 'warn',
+          titulo: 'Disputa: ' + motivo,
+          motivoDisputa: motivo,
+          descripcionDisputa: descripcion.trim(),
+        }
+      : p,
+  )
+
+  avisar()
+  return { ok: true }
 }
 
-/** Reparte los fondos retenidos de una disputa. `porcentajeCuidador` de 0 a 100. */
-export async function liquidarDisputa(id: string, porcentajeCuidador: number) {
-  const p = pendientes.find((x) => x.id === id)
-  if (!p) throw new Error('Esa disputa ya no está en la bandeja')
-  if (porcentajeCuidador < 0 || porcentajeCuidador > 100) throw new Error('El reparto debe estar entre 0 y 100 %')
+export async function pedirAclaracion(
+  id: string,
+  mensaje: string,
+) {
+  const actual = pendientes.find((p) => p.id === id)
+
+  if (!actual || actual.tipo !== 'audit') {
+    throw new Error('La auditoría ya no está disponible')
+  }
+
+  if (
+    mensaje.trim().length < 10 ||
+    mensaje.trim().length > 500
+  ) {
+    throw new Error(
+      'El mensaje debe tener entre 10 y 500 caracteres',
+    )
+  }
+
+  await espera(null)
+
+  pendientes = pendientes.map((p) =>
+    p.id === id
+      ? { ...p, aclaracion: mensaje.trim() }
+      : p,
+  )
+
+  avisar()
+  return { ok: true }
+}
+
+export async function liquidarDisputa(
+  id: string,
+  porcentajeCuidador: number,
+) {
+  const actual = pendientes.find((p) => p.id === id)
+
+  if (!actual || actual.tipo !== 'disp') {
+    throw new Error('La disputa ya no está disponible')
+  }
+
+  if (
+    !Number.isFinite(porcentajeCuidador) ||
+    porcentajeCuidador < 0 ||
+    porcentajeCuidador > 100
+  ) {
+    throw new Error('El reparto debe estar entre 0 y 100 %')
+  }
+
   await espera(null)
   quitar(id)
+
+  return { ok: true }
 }
 
 export const obtenerPanel = () =>
