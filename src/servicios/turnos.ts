@@ -13,7 +13,13 @@ import {
   type Turno,
   type TareaTurno,
 } from '../mocks/turnos'
+import { puedeLiberarPago } from '../lib/liberaciones'
 import { calcularPago } from '../lib/pagos'
+import {
+  listarMetodosPago,
+  metodoPredeterminado,
+  type MetodoPago,
+} from './metodosPago'
 
 const espera = <T>(valor: T, ms = 180) => new Promise<T>((r) => setTimeout(() => r(valor), ms))
 
@@ -104,16 +110,47 @@ export interface ResumenPagos {
   penalizaciones: number
   tarjeta: string
   movimientos: Movimiento[]
+  metodos: MetodoPago[]
 }
+
 export async function obtenerResumenPagos(): Promise<ResumenPagos> {
-  const retenidos = turnos.filter((t) => ['CLAIMED', 'IN_PROGRESS', 'COMPLETED'].includes(t.estado))
-  const retenido = retenidos.reduce((a, t) => a + calcularPago(t).bruto, 0)
+  const retenidos = turnos.filter((t) =>
+    ['CLAIMED', 'IN_PROGRESS', 'COMPLETED'].includes(t.estado),
+  )
+
+  const retenido = retenidos.reduce(
+    (total, turno) => total + calcularPago(turno).bruto,
+    0,
+  )
+
+  const predeterminada = metodoPredeterminado()
+
   return espera({
     retenido,
     turnosRetenidos: retenidos,
     pagadoMes: 2840.5,
     penalizaciones: 44,
-    tarjeta: '•• 4417',
+    tarjeta: predeterminada
+      ? `${predeterminada.marca} •••• ${predeterminada.ultimos4}`
+      : '',
+    metodos: listarMetodosPago(),
     movimientos: MOVIMIENTOS,
   })
+}
+
+/** Liberación simulada después de 24 horas, sin auditoría pendiente. */
+export async function liberarPagoFamilia(id: string) {
+  const turno = turnos.find((t) => t.id === id)
+
+  if (!turno) {
+    throw new Error('No encontramos ese turno.')
+  }
+
+  if (!puedeLiberarPago(turno)) {
+    throw new Error(
+      'El pago requiere 24 horas desde el cierre y no tener auditoría pendiente.',
+    )
+  }
+
+  return cambiarEstado(id, 'SETTLED', 'past')
 }
