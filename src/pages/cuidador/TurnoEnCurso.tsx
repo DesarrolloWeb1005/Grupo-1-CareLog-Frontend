@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router'
 import { Button, Card, Chip, Flag, Icon, PageHeader, Stats, Switch, Textarea, Tile, useToast } from '../../components/ui'
 import { ModalIncidente } from '../../components/ModalIncidente'
 import { MAX_NOTA, RADIO_METROS, VENTANA_MINUTOS, cerrarTurno, confirmarLlegada } from '../../servicios/turnoEnCurso'
-import { useDictado } from '../../lib/useDictado'
 import { dinero } from '../../lib/pagos'
 import { TAREAS } from '../../mocks/turnos'
 
@@ -36,7 +35,6 @@ export function TurnoEnCurso() {
   const [qrSalida, setQrSalida] = useState(false)
   const [cerrando, setCerrando] = useState(false)
   const [resultado, setResultado] = useState<{ enRevision: boolean; pagoNeto: number } | null>(null)
-  const dictado = useDictado((t) => setNota((n) => (n ? `${n} ${t}` : t)))
 
   const dentroRadio = distancia <= RADIO_METROS
   const dentroVentana = Math.abs(minutos) <= VENTANA_MINUTOS
@@ -69,12 +67,6 @@ export function TurnoEnCurso() {
       setCerrando(false)
     }
   }
-
-  const dictar = () => {
-    if (!dictado.soportado) return toast('Tu navegador no permite dictar. Escribe la nota.', 'mic')
-    dictado.grabando ? dictado.detener() : dictado.iniciar()
-  }
-
   const motivoBloqueo = !nota.trim() ? 'Escribe la nota' : !qrSalida ? 'Escanea el QR de salida' : !dentroRadio ? 'Estás a más de 100 m' : ''
   const angulo = -0.75
   const r = distancia * 0.7
@@ -168,10 +160,12 @@ export function TurnoEnCurso() {
           ) : (
             <div className="split" style={{ alignItems: 'center' }}>
               <div className="center">
-                <button type="button" className={`mic ${dictado.grabando ? 'rec' : ''}`} onClick={dictar} aria-label={dictado.grabando ? 'Detener dictado' : 'Dictar nota'}>
-                  <Icon name={dictado.grabando ? 'x' : 'mic'} size="xl" />
-                </button>
-                <div className="sub" style={{ marginTop: 14 }}>{dictado.grabando ? 'Escuchando…' : 'Toca y cuenta cómo fue'}</div>
+                <span className="ti neu" aria-hidden="true">
+                  <Icon name="pen" size="xl" />
+                </span>
+                <div className="sub" style={{ marginTop: 14 }}>
+                  Escribe cómo fue el turno
+                </div>
               </div>
               <div>
                 <Textarea etiqueta="Nota del turno" value={nota} maxLength={MAX_NOTA} onChange={(e) => setNota(e.target.value)} placeholder="¿Cómo estuvo el turno? Medicinas, ánimo, algo importante…" />

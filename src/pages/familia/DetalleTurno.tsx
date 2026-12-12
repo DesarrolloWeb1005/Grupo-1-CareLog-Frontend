@@ -153,7 +153,7 @@ export function DetalleTurno() {
       <Modal abierto={modal === 'cancelar'} titulo="Cancelar turno" subtitulo={`${t.id} · ${t.tipo}`} icono="x" onCerrar={() => setModal(null)}>
         <div style={{ margin: '14px 0' }}>
           {penaliza
-            ? <Note tone="bad" icon="alert">Con penalización: se te cobrarán <b>{dinero(penalizacion)}</b> (50 %), porque el turno ya tiene cuidador asignado.</Note>
+            ? <Note tone="bad" icon="alert">Con penalización: se te cobrarán <b>{dinero(penalizacion)}</b> (10 %),porque el turno ya tiene cuidador asignado.</Note>
             : <Note tone="ok" icon="check">Sin costo: faltan más de 24 h para el turno.</Note>}
         </div>
         <div className="ilab"><Icon name="pen" size="s" />Motivo</div>

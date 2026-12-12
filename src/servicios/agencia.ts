@@ -47,7 +47,7 @@ export async function liquidarDisputa(id: string, porcentajeCuidador: number) {
 
 export const obtenerPanel = () =>
   espera({
-    bloqueado: 587,
+    bloqueado: 3650,
     trabajosFallidos: 1,
     turnosHoy: 38,
   })

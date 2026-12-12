@@ -32,9 +32,41 @@ export interface Asiento {
 }
 
 export const ASIENTOS: Asiento[] = [
-  { id: 'TX-9024', tipo: 'ESCROW_HOLD', turno: 'SH-1042', icono: 'lock', tono: 'ok', lineas: [{ cuenta: 'client_funding', debito: 127, credito: 0 }, { cuenta: 'escrow_hold', debito: 0, credito: 127 }] },
-  { id: 'TX-9017', tipo: 'SETTLEMENT', turno: 'SH-1031', icono: 'check', tono: 'ok', lineas: [{ cuenta: 'escrow_hold', debito: 127, credito: 0 }, { cuenta: 'caregiver_payable', debito: 0, credito: 114.3 }, { cuenta: 'platform_revenue', debito: 0, credito: 12.7 }] },
-  { id: 'TX-9020', tipo: 'PENALTY', turno: 'SH-1028', icono: 'x', tono: 'bad', lineas: [{ cuenta: 'client_funding', debito: 42, credito: 0 }, { cuenta: 'caregiver_payable', debito: 0, credito: 37.8 }, { cuenta: 'platform_revenue', debito: 0, credito: 4.2 }] },
+  {
+    id: 'TX-9024',
+    tipo: 'ESCROW_HOLD',
+    turno: 'SH-1042',
+    icono: 'lock',
+    tono: 'ok',
+    lineas: [
+      { cuenta: 'client_funding', debito: 700, credito: 0 },
+      { cuenta: 'escrow_hold', debito: 0, credito: 700 },
+    ],
+  },
+  {
+    id: 'TX-9017',
+    tipo: 'SETTLEMENT',
+    turno: 'SH-1031',
+    icono: 'check',
+    tono: 'ok',
+    lineas: [
+      { cuenta: 'escrow_hold', debito: 900, credito: 0 },
+      { cuenta: 'caregiver_payable', debito: 0, credito: 810 },
+      { cuenta: 'platform_revenue', debito: 0, credito: 90 },
+    ],
+  },
+  {
+    id: 'TX-9020',
+    tipo: 'PENALTY',
+    turno: 'SH-1028',
+    icono: 'x',
+    tono: 'bad',
+    lineas: [
+      { cuenta: 'client_funding', debito: 44, credito: 0 },
+      { cuenta: 'caregiver_payable', debito: 0, credito: 39.6 },
+      { cuenta: 'platform_revenue', debito: 0, credito: 4.4 },
+    ],
+  },
 ]
 
 export interface Cola {
@@ -45,7 +77,7 @@ export interface Cola {
   fallidos: number
 }
 export const COLAS: Cola[] = [
-  { nombre: 'shift-check-out', icono: 'mic', espera: 2, activos: 1, fallidos: 1 },
+  { nombre: 'shift-check-out', icono: 'list', espera: 2, activos: 1, fallidos: 1 },
   { nombre: 'escrow-settlement', icono: 'clock', espera: 0, activos: 0, fallidos: 0 },
   { nombre: 'risk-scoring', icono: 'gauge', espera: 0, activos: 0, fallidos: 0 },
   { nombre: 'notifications', icono: 'bell', espera: 5, activos: 2, fallidos: 0 },

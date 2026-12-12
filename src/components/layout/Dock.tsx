@@ -3,13 +3,13 @@ import { useLocation, useNavigate } from 'react-router'
 import { Avatar, Icon } from '../ui'
 import { useSesion } from '../../context/SesionContext'
 import { useCantidadPendientes } from '../../servicios/agencia'
-import { INICIO_POR_ROL, NAV, ROLES, esGrupo, type EntradaNav, type Rol } from '../../config/navegacion'
+import { NAV, esGrupo, type EntradaNav } from '../../config/navegacion'
 
 const CLAVE_EXPANDIDO = 'carelog.dock'
 
 /** Barra lateral flotante: contraída (iconos) o expandida (iconos + etiquetas). */
 export function Dock({ expandido, onAlternar }: { expandido: boolean; onAlternar: (v?: boolean) => void }) {
-  const { sesion, cambiarRol, cerrarSesion } = useSesion()
+  const { sesion, cerrarSesion } = useSesion()
   const { pathname } = useLocation()
   const navegar = useNavigate()
   const navRef = useRef<HTMLElement>(null)
@@ -56,11 +56,6 @@ export function Dock({ expandido, onAlternar }: { expandido: boolean; onAlternar
     onBlur: () => setTip(null),
   })
 
-  const irARol = (r: Rol) => {
-    cambiarRol(r)
-    navegar(INICIO_POR_ROL[r])
-  }
-
   const boton = (e: EntradaNav) => {
     const activo = pathname.startsWith(e.ruta)
     const cuenta = e.contador ? contadores[e.contador] : 0
@@ -91,22 +86,6 @@ export function Dock({ expandido, onAlternar }: { expandido: boolean; onAlternar
             <Icon name="activity" />
           </span>
           <b className="lbl">CareRelay</b>
-        </div>
-
-        <div className="rsw" role="group" aria-label="Perfil">
-          {(Object.keys(ROLES) as Rol[]).map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={rol === r}
-              aria-label={ROLES[r].etiqueta}
-              onClick={() => irARol(r)}
-              {...tipProps(ROLES[r].etiqueta)}
-            >
-              <Icon name={ROLES[r].icono} />
-              <span className="lbl">{ROLES[r].etiqueta}</span>
-            </button>
-          ))}
         </div>
 
         <div className="navwrap">

@@ -4,6 +4,7 @@ import { Button, Estado, Flag, IGrid, Icon, Meta, Modal, Note, PageHeader, Secti
 import { listarAsignados, obtenerSemana, soltarTurno } from '../../servicios/cuidador'
 import { useAsync } from '../../lib/useAsync'
 import type { Asignado } from '../../mocks/cuidador'
+import { dinero } from '../../lib/pagos'
 
 /** Agenda semanal + turnos asignados con la acción Soltar (cancelar). Steve (S3): `POST /shifts/cancel`. */
 export function Agenda() {
@@ -79,7 +80,7 @@ export function Agenda() {
         <Stats>
           <Tile icon="cal" value="3" label="turnos" />
           <Tile icon="clock" value="12 h" label="programadas" />
-          <Tile icon="dollar" value="$342" label="estimado" />
+          <Tile icon="dollar" value={dinero(1260)} label="estimado" />
         </Stats>
       </Section>
 

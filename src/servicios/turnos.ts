@@ -95,8 +95,8 @@ export async function obtenerResumenPagos(): Promise<ResumenPagos> {
   return espera({
     retenido,
     turnosRetenidos: retenidos,
-    pagadoMes: 1284.5,
-    penalizaciones: 42,
+    pagadoMes: 2840.5,
+    penalizaciones: 44,
     tarjeta: '•• 4417',
     movimientos: MOVIMIENTOS,
   })

@@ -2,35 +2,46 @@ import { describe, expect, it } from 'vitest'
 import { calcularPago, calcularPenalizacion, dinero } from './pagos'
 import { esCancelado, indiceEstado } from './estados'
 
-describe('calcularPago (números de la plantilla)', () => {
-  it('SH-1042: 4 h × $28 + $15 de bono', () => {
-    expect(calcularPago({ tarifa: 28, horas: 4, bono: 15 })).toEqual({
-      base: 112,
-      bruto: 127,
-      comision: 12.7,
-      neto: 114.3,
+describe('calcularPago (datos de ejemplo en HNL)', () => {
+  it('SH-1042: 4 h × L 150 + L 100 de bono', () => {
+    expect(calcularPago({ tarifa: 150, horas: 4, bono: 100 })).toEqual({
+      base: 600,
+      bruto: 700,
+      comision: 70,
+      neto: 630,
     })
   })
 
   it('sin bono', () => {
-    expect(calcularPago({ tarifa: 42, horas: 3 })).toMatchObject({ bruto: 126, comision: 12.6, neto: 113.4 })
+    expect(calcularPago({ tarifa: 200, horas: 3 })).toMatchObject({
+      bruto: 600,
+      comision: 60,
+      neto: 540,
+    })
   })
 
   it('turno nocturno de 8 h con bono', () => {
-    expect(calcularPago({ tarifa: 24, horas: 8, bono: 20 })).toMatchObject({ bruto: 212, neto: 190.8 })
+    expect(calcularPago({ tarifa: 180, horas: 8, bono: 250 })).toMatchObject({
+      bruto: 1690,
+      neto: 1521,
+    })
   })
 })
 
 describe('calcularPenalizacion', () => {
-  it('es el 50 % del bruto', () => {
-    expect(calcularPenalizacion(127)).toBe(63.5)
+  it('es el 10 % del bruto', () => {
+    expect(calcularPenalizacion(700)).toBe(70)
+  })
+
+  it('no aplica penalización cuando el bruto es cero', () => {
+    expect(calcularPenalizacion(0)).toBe(0)
   })
 })
 
 describe('dinero', () => {
   it('formatea con dos decimales', () => {
-    expect(dinero(1284.5)).toBe('$1,284.50')
-    expect(dinero(0)).toBe('$0.00')
+    expect(dinero(1284.5).replace(/\s/g, ' ')).toBe('L 1,284.50')
+    expect(dinero(0).replace(/\s/g, ' ')).toBe('L 0.00')
   })
 })
 

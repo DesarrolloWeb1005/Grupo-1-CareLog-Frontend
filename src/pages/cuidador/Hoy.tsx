@@ -41,7 +41,7 @@ export function Hoy() {
         <div className="row between">
           <div>
             <div className="sub">Recibes</div>
-            <b style={{ fontSize: '1.6rem' }}>{dinero(114.3)}</b>
+            <b style={{ fontSize: '1.6rem' }}>{dinero(630)}</b>
           </div>
           <div className="row">
             <Button icon="pin" onClick={() => toast('Abriendo mapa', 'pin')}>Ruta</Button>
@@ -52,8 +52,19 @@ export function Hoy() {
 
       <Section title="Mi dinero" icon="wallet">
         <Stats cols3>
-          <Tile icon="wallet" value="$842.60" label="disponible" onClick={() => navegar('/cuidador/ganancias')} />
-          <Tile icon="lock" value="$228.60" label="en 24 h" tone="neu" onClick={() => navegar('/cuidador/ganancias')} />
+          <Tile
+            icon="wallet"
+            value={dinero(2842.6)}
+            label="disponible"
+            onClick={() => navegar('/cuidador/ganancias')}
+          />
+          <Tile
+            icon="lock"
+            value={dinero(630)}
+            label="en 24 h"
+            tone="neu"
+            onClick={() => navegar('/cuidador/ganancias')}
+          />
           <Tile icon="search" value="3" label="turnos cerca" onClick={() => navegar('/cuidador/buscar')} />
         </Stats>
       </Section>
@@ -70,8 +81,17 @@ export function Hoy() {
 
       <Section title="Avisos" icon="bell">
         <IGrid min={240}>
-          <IconCard icon="search" title="Turno a 3 km" sub="vie 21:00 · $190.80" onClick={() => navegar('/cuidador/buscar')} />
-          <IconCard icon="dollar" title="Pago liberado" sub="SH-1031 · $114.30" />
+          <IconCard
+            icon="search"
+            title="Turno a 3 km"
+            sub={`vie 21:00 · ${dinero(1521)}`}
+            onClick={() => navegar('/cuidador/buscar')}
+          />
+          <IconCard
+            icon="dollar"
+            title="Pago liberado"
+            sub={`SH-1031 · ${dinero(810)}`}
+          />
           <IconCard icon="clock" tone="warn" title="Certificación vence" sub="Primeros auxilios · 24 días" onClick={() => navegar('/cuidador/certificaciones')} />
         </IGrid>
       </Section>

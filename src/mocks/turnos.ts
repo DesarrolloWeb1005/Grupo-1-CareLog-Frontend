@@ -40,10 +40,10 @@ export const CATEGORIAS: [string, string][] = [
 ]
 
 export const TARIFA_POR_TIPO: Record<string, number> = {
-  'Adulto mayor': 28,
-  Enfermería: 32,
-  Fisioterapia: 42,
-  Nocturno: 24,
+  'Adulto mayor': 150,
+  Enfermería: 200,
+  Fisioterapia: 220,
+  Nocturno: 180,
 }
 
 export const TAREAS: Record<string, [string, string]> = {
@@ -72,13 +72,13 @@ export const CUIDADORES: Cuidador[] = [
 ]
 
 export const TURNOS: Turno[] = [
-  { id: 'SH-1042', tipo: 'Adulto mayor', icono: 'heart', para: 'Mamá', diaSemana: 'lun', dia: '7', mes: 'dic', inicio: '09:00', fin: '13:00', horas: 4, tarifa: 28, bono: 15, estado: 'IN_PROGRESS', cuidadorId: 'kr', pestana: 'act' },
-  { id: 'SH-1043', tipo: 'Fisioterapia', icono: 'activity', para: 'Papá', diaSemana: 'mar', dia: '8', mes: 'dic', inicio: '07:00', fin: '10:00', horas: 3, tarifa: 42, bono: 0, estado: 'CLAIMED', cuidadorId: 'lo', pestana: 'next' },
-  { id: 'SH-1047', tipo: 'Nocturno', icono: 'moon', para: 'Papá', diaSemana: 'vie', dia: '11', mes: 'dic', inicio: '21:00', fin: '05:00', horas: 8, tarifa: 24, bono: 20, estado: 'PUBLISHED', cuidadorId: null, pestana: 'next' },
-  { id: 'SH-1050', tipo: 'Adulto mayor', icono: 'heart', para: 'Mamá', diaSemana: 'lun', dia: '14', mes: 'dic', inicio: '09:00', fin: '13:00', horas: 4, tarifa: 28, bono: 0, estado: 'DRAFT', cuidadorId: null, pestana: 'next' },
-  { id: 'SH-1039', tipo: 'Adulto mayor', icono: 'heart', para: 'Mamá', diaSemana: 'sáb', dia: '5', mes: 'dic', inicio: '14:00', fin: '18:00', horas: 4, tarifa: 28, bono: 0, estado: 'COMPLETED', cuidadorId: 'kr', pestana: 'act', auditoria: true },
-  { id: 'SH-1031', tipo: 'Enfermería', icono: 'cross', para: 'Mamá', diaSemana: 'jue', dia: '3', mes: 'dic', inicio: '08:00', fin: '12:00', horas: 4, tarifa: 28, bono: 15, estado: 'SETTLED', cuidadorId: 'am', pestana: 'past' },
-  { id: 'SH-1028', tipo: 'Fisioterapia', icono: 'activity', para: 'Papá', diaSemana: 'lun', dia: '30', mes: 'nov', inicio: '07:00', fin: '09:00', horas: 2, tarifa: 42, bono: 0, estado: 'CANCELLED_WITH_PENALTY', cuidadorId: 'lo', pestana: 'past' },
+  { id: 'SH-1042', tipo: 'Adulto mayor', icono: 'heart', para: 'Mamá', diaSemana: 'lun', dia: '7', mes: 'dic', inicio: '09:00', fin: '13:00', horas: 4, tarifa: 150, bono: 100, estado: 'IN_PROGRESS', cuidadorId: 'kr', pestana: 'act' },
+  { id: 'SH-1043', tipo: 'Fisioterapia', icono: 'activity', para: 'Papá', diaSemana: 'mar', dia: '8', mes: 'dic', inicio: '07:00', fin: '10:00', horas: 3, tarifa: 220, bono: 0, estado: 'CLAIMED', cuidadorId: 'lo', pestana: 'next' },
+  { id: 'SH-1047', tipo: 'Nocturno', icono: 'moon', para: 'Papá', diaSemana: 'vie', dia: '11', mes: 'dic', inicio: '21:00', fin: '05:00', horas: 8, tarifa: 180, bono: 250, estado: 'PUBLISHED', cuidadorId: null, pestana: 'next' },
+  { id: 'SH-1050', tipo: 'Adulto mayor', icono: 'heart', para: 'Mamá', diaSemana: 'lun', dia: '14', mes: 'dic', inicio: '09:00', fin: '13:00', horas: 4, tarifa: 150, bono: 0, estado: 'DRAFT', cuidadorId: null, pestana: 'next' },
+  { id: 'SH-1039', tipo: 'Adulto mayor', icono: 'heart', para: 'Mamá', diaSemana: 'sáb', dia: '5', mes: 'dic', inicio: '14:00', fin: '18:00', horas: 4, tarifa: 150, bono: 0, estado: 'COMPLETED', cuidadorId: 'kr', pestana: 'act', auditoria: true },
+  { id: 'SH-1031', tipo: 'Enfermería', icono: 'cross', para: 'Mamá', diaSemana: 'jue', dia: '3', mes: 'dic', inicio: '08:00', fin: '12:00', horas: 4, tarifa: 200, bono: 100, estado: 'SETTLED', cuidadorId: 'am', pestana: 'past' },
+  { id: 'SH-1028', tipo: 'Fisioterapia', icono: 'activity', para: 'Papá', diaSemana: 'lun', dia: '30', mes: 'nov', inicio: '07:00', fin: '09:00', horas: 2, tarifa: 220, bono: 0, estado: 'CANCELLED_WITH_PENALTY', cuidadorId: 'lo', pestana: 'past' },
 ]
 
 export interface Movimiento {
@@ -90,8 +90,8 @@ export interface Movimiento {
 }
 
 export const MOVIMIENTOS: Movimiento[] = [
-  { icono: 'check', tono: 'ok', titulo: 'Pagado a Ana', detalle: '4 dic · SH-1031', monto: 127 },
-  { icono: 'lock', tono: 'neu', titulo: 'Retención', detalle: '7 dic · SH-1043', monto: 126 },
-  { icono: 'lock', tono: 'neu', titulo: 'Retención', detalle: '1 dic · SH-1042', monto: 127 },
-  { icono: 'x', tono: 'bad', titulo: 'Penalización', detalle: '1 dic · SH-1028', monto: 42 },
+  { icono: 'check', tono: 'ok', titulo: 'Pagado a Ana', detalle: '4 dic · SH-1031', monto: 900 },
+  { icono: 'lock', tono: 'neu', titulo: 'Retención', detalle: '7 dic · SH-1043', monto: 660 },
+  { icono: 'lock', tono: 'neu', titulo: 'Retención', detalle: '1 dic · SH-1042', monto: 700 },
+  { icono: 'x', tono: 'bad', titulo: 'Penalización', detalle: '1 dic · SH-1028', monto: 44 },
 ]

@@ -25,9 +25,9 @@ export function LibroMayor() {
     <>
       <PageHeader title="Libro mayor" actions={<Button icon="upload" onClick={exportar}>Exportar</Button>} />
       <Stats>
-        <Tile icon="lock" value="$8,420" label="en custodia" />
-        <Tile icon="award" value="$3,115" label="por pagar" tone="neu" />
-        <Tile icon="dollar" value="$1,947" label="ingreso de diciembre" />
+        <Tile icon="lock" value={dinero(8420)} label="en custodia" />
+        <Tile icon="award" value={dinero(3115)} label="por pagar" tone="neu" />
+        <Tile icon="dollar" value={dinero(1947)} label="ingreso de diciembre" />
         <Tile icon={cuadra ? 'check' : 'alert'} value={dinero(Math.abs(diferencia))} label="diferencia" tone={cuadra ? 'ok' : 'bad'} />
       </Stats>
 

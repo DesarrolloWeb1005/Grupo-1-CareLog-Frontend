@@ -43,7 +43,7 @@ export function Ganancias() {
         <Tile icon="wallet" value={dinero(datos.disponible)} label="disponible" />
         <Tile icon="lock" value={dinero(datos.en24h)} label="en 24 h" tone="neu" />
         <Tile icon="alert" value={dinero(datos.enRevision)} label="en revisión" tone="warn" />
-        <Tile icon="activity" value={`$${datos.mes.toLocaleString('en-US')}`} label="diciembre" />
+        <Tile icon="activity" value={dinero(datos.mes)} label="diciembre" />
       </Stats>
 
       <Section title="Esta semana" icon="activity">
@@ -52,7 +52,7 @@ export function Ganancias() {
           <div className="sbars">
             {datos.semana.map(([dia, valor], i) => (
               <div key={dia}>
-                <span style={{ fontWeight: 600, color: 'var(--text)' }}>{valor ? `$${valor}` : ''}</span>
+                <span style={{ fontWeight: 600, color: 'var(--text)' }}>{valor ? dinero(valor) : ''}</span>
                 <i className={i === 0 ? 'on' : ''} style={{ height: Math.max(6, (valor / maximo) * 140) }} />
                 {dia}
               </div>

@@ -22,10 +22,10 @@ export const MIS_CERTIFICACIONES = ['RCP / BLS', 'Medicamentos']
 export const MI_UBICACION = { lat: 14.0818, lng: -87.2068 }
 
 export const OFERTAS: Oferta[] = [
-  { id: 'SH-1052', tipo: 'Adulto mayor', icono: 'heart', paciente: 'Sra. Calix', fecha: 'mar 8', horario: '08:00–12:00', horas: 4, tarifa: 26, bono: 15, km: 5.8, lat: 14.0902, lng: -87.2209, certificaciones: ['RCP / BLS', 'Medicamentos'], tareas: ['bath', 'food', 'pill', 'walk'] },
-  { id: 'SH-1047', tipo: 'Nocturno', icono: 'moon', paciente: 'Sr. Ilić', fecha: 'vie 11', horario: '21:00–05:00', horas: 8, tarifa: 24, bono: 20, km: 3.2, lat: 14.0864, lng: -87.2014, certificaciones: ['RCP / BLS'], tareas: ['bath', 'pill'] },
-  { id: 'SH-1053', tipo: 'Post-quirúrgico', icono: 'cross', paciente: 'Sr. Bonilla', fecha: 'hoy', horario: '11:00–15:00', horas: 4, tarifa: 34, bono: 0, km: 2.1, lat: 14.0824, lng: -87.2077, certificaciones: ['RCP / BLS'], tareas: ['pill', 'walk'], conflicto: true },
-  { id: 'SH-1054', tipo: 'Traslado', icono: 'walk', paciente: 'Sra. Paz', fecha: 'mié 9', horario: '15:00–18:00', horas: 3, tarifa: 30, bono: 0, km: 7.4, lat: 14.0742, lng: -87.1923, certificaciones: ['Traslado'], tareas: ['walk'] },
+  { id: 'SH-1052', tipo: 'Adulto mayor', icono: 'heart', paciente: 'Sra. Calix', fecha: 'mar 8', horario: '08:00–12:00', horas: 4, tarifa: 150, bono: 100, km: 5.8, lat: 14.0902, lng: -87.2209, certificaciones: ['RCP / BLS', 'Medicamentos'], tareas: ['bath', 'food', 'pill', 'walk'] },
+  { id: 'SH-1047', tipo: 'Nocturno', icono: 'moon', paciente: 'Sr. Ilić', fecha: 'vie 11', horario: '21:00–05:00', horas: 8, tarifa: 180, bono: 250, km: 3.2, lat: 14.0864, lng: -87.2014, certificaciones: ['RCP / BLS'], tareas: ['bath', 'pill'] },
+  { id: 'SH-1053', tipo: 'Post-quirúrgico', icono: 'cross', paciente: 'Sr. Bonilla', fecha: 'hoy', horario: '11:00–15:00', horas: 4, tarifa: 200, bono: 0, km: 2.1, lat: 14.0824, lng: -87.2077, certificaciones: ['RCP / BLS'], tareas: ['pill', 'walk'], conflicto: true },
+  { id: 'SH-1054', tipo: 'Traslado', icono: 'walk', paciente: 'Sra. Paz', fecha: 'mié 9', horario: '15:00–18:00', horas: 3, tarifa: 180, bono: 0, km: 7.4, lat: 14.0742, lng: -87.1923, certificaciones: ['Traslado'], tareas: ['walk'] },
 ]
 
 export interface Asignado {

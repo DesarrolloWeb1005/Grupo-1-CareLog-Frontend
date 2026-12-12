@@ -8,7 +8,7 @@ import { CATEGORIAS, CERTIFICACIONES, TARIFA_POR_TIPO, TAREAS } from '../../mock
 
 const DIAS: [string, string][] = [['mar', '8'], ['mié', '9'], ['jue', '10'], ['vie', '11'], ['sáb', '12'], ['dom', '13'], ['lun', '14']]
 const HORAS = ['07:00', '09:00', '14:00', '21:00']
-const URGENCIAS: [number, string][] = [[0, 'Normal'], [15, '48 h · +$15'], [30, '12 h · +$30']]
+const URGENCIAS: [number, string][] = [[0, 'Normal'], [100, `48 h · +${dinero(100)}`], [250, `12 h · +${dinero(250)}`],]
 
 /** Asistente de 3 pasos. `Steve (S2)`: `crearTurno` / `publicarTurno` en servicios/turnos.ts pasan a `POST /shifts` y `PUT /shifts`. */
 export function NuevoTurno() {
