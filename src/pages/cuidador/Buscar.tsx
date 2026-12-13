@@ -1,51 +1,51 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, Card, Chip, Estado, Flag, IGrid, Icon, Meta, Note, PageHeader, Section, Tile, useToast } from '../../components/ui'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Button, Card, Chip, Estado, Flag, IGrid, Icon, Input, Meta, Note, PageHeader, Section, Tile, useToast } from '../../components/ui'
 import { MapaTurnos } from '../../components/MapaTurnos'
 import { certificacionesFaltantes, cumpleCertificaciones, listarOfertas, reclamarTurno } from '../../servicios/cuidador'
-import { useAsync } from '../../lib/useAsync'
 import { mensajeReclamo } from '../../lib/errores'
 import { calcularPago, dinero } from '../../lib/pagos'
 import { TAREAS } from '../../mocks/turnos'
 import { MI_UBICACION, type Oferta } from '../../mocks/cuidador'
 import { distanciaMetros } from '../../lib/geo'
+import { ubicacionActual } from '../../lib/ubicacion'
+import { esIdTurno } from '../../servicios/turnosCuidador'
+import { useSesion } from '../../context/SesionContext'
 
 /** Buscar turnos: mapa + detalle + lista. Steve (S3): `POST /shifts/claim` con lat, lng y la clave de idempotencia. */
 export function Buscar() {
   const navegar = useNavigate()
   const toast = useToast()
-  const ofertas = useAsync(listarOfertas)
+  const ofertas = useQuery({ queryKey: ['ofertas-ejemplo'], queryFn: listarOfertas })
+  const cliente = useQueryClient()
+  const { sesion } = useSesion()
+  const [idTurno, setIdTurno] = useState('')
   const [seleccion, setSeleccion] = useState<string | null>(null)
   const [distancia, setDistancia] = useState(true)
   const [soloNoche, setSoloNoche] = useState(false)
-  const [reclamando, setReclamando] = useState(false)
-  /** Se genera una vez por intento y se reutiliza en los reintentos. */
-  const clave = useRef(crypto.randomUUID())
+  const reclamar = useMutation({
+    mutationFn: async (id: string) => reclamarTurno(id, await ubicacionActual()),
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['agenda-cuidador', sesion?.usuario.id] })
+      toast('Turno asignado')
+      navegar('/cuidador/agenda')
+    },
+  })
 
   const visibles = useMemo(() =>
-    (ofertas.datos ?? []).filter(
+    (ofertas.data ?? []).filter(
       (o) =>
         (!distancia ||
           distanciaMetros(MI_UBICACION, o) <= 10_000) &&
         (!soloNoche || o.tipo === 'Nocturno'),
       ),
-    [ofertas.datos, distancia, soloNoche],
+    [ofertas.data, distancia, soloNoche],
   )
   const actual: Oferta | undefined = visibles.find((o) => o.id === seleccion) ?? visibles[0]
-  const disponible = (o: Oferta) => cumpleCertificaciones(o) && !o.conflicto
-
-  const reclamar = async (o: Oferta) => {
-    setReclamando(true)
-    try {
-      await reclamarTurno(o.id, clave.current)
-      clave.current = crypto.randomUUID()
-      toast('¡Turno tuyo!')
-      navegar('/cuidador/agenda')
-    } catch (e) {
-      toast(mensajeReclamo(e), 'alert') // la clave se conserva para reintentar
-    } finally {
-      setReclamando(false)
-    }
+  const enviar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!reclamar.isPending && esIdTurno(idTurno.trim())) reclamar.mutate(idTurno.trim())
   }
 
   return (
@@ -61,8 +61,22 @@ export function Buscar() {
         }
       />
 
-      {ofertas.cargando ? <Estado tipo="cargando" /> : ofertas.error ? (
-        <Estado tipo="error" detalle={ofertas.error} accion={<Button sm icon="refresh" onClick={ofertas.recargar}>Reintentar</Button>} />
+      <Card style={{ marginBottom: 16 }}>
+        <form onSubmit={enviar}>
+          <label htmlFor="turno-publicado">ID del turno publicado</label>
+          <p className="sub">Pide a la familia el ID que aparece al final de la URL del detalle del turno y permite el acceso a tu ubicación.</p>
+          <div className="row">
+            <Input id="turno-publicado" etiqueta="ID del turno publicado" value={idTurno} onChange={e => {
+              setIdTurno(e.target.value)
+              reclamar.reset()
+            }} disabled={reclamar.isPending} />
+            <Button type="submit" variante="pri" cargando={reclamar.isPending} disabled={reclamar.isPending || !esIdTurno(idTurno.trim())}>Tomar turno</Button>
+          </div>
+          {reclamar.isError && <p role="alert">{mensajeReclamo(reclamar.error)}</p>}
+        </form>
+      </Card>
+      {ofertas.isPending ? <Estado tipo="cargando" /> : ofertas.error ? (
+        <Estado tipo="error" detalle={ofertas.error.message} accion={<Button sm icon="refresh" onClick={() => void ofertas.refetch()}>Reintentar</Button>} />
       ) : !actual ? (
         <Estado tipo="vacio" titulo="No hay turnos con esos filtros" detalle="Prueba con una distancia mayor o quita el filtro de noche." />
       ) : (
@@ -99,11 +113,7 @@ export function Buscar() {
                   <Tile icon="cal" value={actual.fecha} label={actual.horario} />
                   <Tile icon="dollar" value={dinero(calcularPago(actual).neto).replace('.00', '')} label="para ti" />
                 </div>
-                <div style={{ marginTop: 12 }}>
-                  {disponible(actual)
-                    ? <Button variante="pri" block icon="check" cargando={reclamando} onClick={() => reclamar(actual)}>Tomar turno</Button>
-                    : <Button block icon="lock" disabled>No disponible</Button>}
-                </div>
+                <p className="sub">Turno de ejemplo</p>
               </div>
             </div>
           </Card>
@@ -111,7 +121,7 @@ export function Buscar() {
           {!cumpleCertificaciones(actual) && <div style={{ marginTop: 14 }}><Note tone="warn" icon="lock">Te falta: {certificacionesFaltantes(actual).join(', ')}. Súbela en Certificaciones para poder tomar este turno.</Note></div>}
           {actual.conflicto && <div style={{ marginTop: 14 }}><Note tone="bad" icon="clock">Este turno choca con uno que ya tienes.</Note></div>}
 
-          <Section title="Turnos cerca" icon="search">
+          <Section title="Ofertas de ejemplo" icon="search">
             <IGrid min={270}>
               {visibles.map((o) => {
                 const ok = cumpleCertificaciones(o)
