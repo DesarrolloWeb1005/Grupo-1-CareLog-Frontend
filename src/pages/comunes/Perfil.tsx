@@ -9,24 +9,31 @@ import { datosUsuario, type UsuarioApi } from '../../servicios/sesion'
 import type { Rol } from '../../config/navegacion'
 
 type PerfilApi = Record<string, string | number | boolean | null>
-type Campo = { clave: string; etiqueta: string; tipo?: 'numero' | 'booleano'; opcional?: boolean }
+type Campo = {
+  clave: string
+  etiqueta: string
+  tipo?: 'numero' | 'booleano'
+  opcional?: boolean
+  maxLength?: number
+  rango?: [minimo: number, maximo: number, decimales: number]
+}
 
 const CAMPOS: Record<Rol, Campo[]> = {
   familia: [
-    { clave: 'NOMBRE_PACIENTE', etiqueta: 'Nombre de la persona que recibe cuidados' },
-    { clave: 'DIRECCION', etiqueta: 'Dirección' },
-    { clave: 'LATITUD', etiqueta: 'Latitud', tipo: 'numero' },
-    { clave: 'LONGITUD', etiqueta: 'Longitud', tipo: 'numero' },
-    { clave: 'NOTAS_ACCESO', etiqueta: 'Notas de acceso', opcional: true },
+    { clave: 'NOMBRE_PACIENTE', etiqueta: 'Nombre de la persona que recibe cuidados', maxLength: 80 },
+    { clave: 'DIRECCION', etiqueta: 'Dirección', maxLength: 150 },
+    { clave: 'LATITUD', etiqueta: 'Latitud', tipo: 'numero', rango: [-90, 90, 6] },
+    { clave: 'LONGITUD', etiqueta: 'Longitud', tipo: 'numero', rango: [-180, 180, 6] },
+    { clave: 'NOTAS_ACCESO', etiqueta: 'Notas de acceso', opcional: true, maxLength: 150 },
     { clave: 'REQUIERE_MEDICACION', etiqueta: 'Requiere medicación', tipo: 'booleano' },
   ],
   cuidador: [
-    { clave: 'BIOGRAFIA', etiqueta: 'Biografía', opcional: true },
-    { clave: 'TARIFA_BASE_HORA', etiqueta: 'Tarifa por hora', tipo: 'numero' },
-    { clave: 'RADIO_MAX_KM', etiqueta: 'Radio máximo (km)', tipo: 'numero', opcional: true },
+    { clave: 'BIOGRAFIA', etiqueta: 'Biografía', opcional: true, maxLength: 300 },
+    { clave: 'TARIFA_BASE_HORA', etiqueta: 'Tarifa por hora', tipo: 'numero', rango: [0.01, 99999999.99, 2] },
+    { clave: 'RADIO_MAX_KM', etiqueta: 'Radio máximo (km)', tipo: 'numero', rango: [0.01, 999.99, 2], opcional: true },
     { clave: 'PUEDE_ELEVAR_TRASLADAR', etiqueta: 'Puede elevar o trasladar', tipo: 'booleano' },
   ],
-  agencia: [{ clave: 'CARGO', etiqueta: 'Cargo', opcional: true }],
+  agencia: [{ clave: 'CARGO', etiqueta: 'Cargo', opcional: true, maxLength: 40 }],
 }
 
 async function leerPerfil(signal: AbortSignal) {
@@ -52,6 +59,7 @@ export function Perfil() {
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [general, setGeneral] = useState('')
   const datosCuenta = cuenta.data ? datosUsuario(cuenta.data) : usuario
+  const sinProvision = rol === 'agencia' && perfil.data === null
 
   const guardar = useMutation({
     mutationFn: (body: PerfilApi) => api<PerfilApi>('/profiles/me', { method: 'PUT', body }),
@@ -76,6 +84,7 @@ export function Perfil() {
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
+    if (guardar.isPending || sinProvision) return
     const body: PerfilApi = {}
     const nuevos: Record<string, string> = {}
     for (const campo of CAMPOS[rol]) {
@@ -87,10 +96,15 @@ export function Perfil() {
       if (!valor) {
         if (campo.opcional) body[campo.clave] = null
         else nuevos[campo.clave] = 'Completa este campo.'
-      } else if (campo.tipo === 'numero') {
-        const numero = Number(valor)
-        if (!Number.isFinite(numero)) nuevos[campo.clave] = 'Escribe un número válido.'
-        else body[campo.clave] = numero
+      } else if (campo.rango) {
+        const [minimo, maximo, decimales] = campo.rango
+        const normalizado = valor.replace(',', '.')
+        const numero = Number(normalizado)
+        if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalizado) || numero < minimo || numero > maximo) {
+          nuevos[campo.clave] = `Escribe un número entre ${minimo} y ${maximo}.`
+        } else if ((normalizado.split('.')[1]?.length ?? 0) > decimales) {
+          nuevos[campo.clave] = `Usa un máximo de ${decimales} decimales.`
+        } else body[campo.clave] = numero
       } else {
         body[campo.clave] = campo.tipo === 'booleano' ? valor === 'true' : valor
       }
@@ -116,6 +130,7 @@ export function Perfil() {
             <Avatar iniciales={datosCuenta.iniciales} size={64} />
             <div><b>{datosCuenta.nombre}</b><div className="sub">{datosCuenta.detalle}</div></div>
           </div>
+          {sinProvision ? <p role="status">Tu agencia debe habilitar tu perfil de coordinación.</p> : (
           <form onSubmit={enviar} noValidate className="issue52-perfil-form">
             <Label icon="user">Datos de la cuenta</Label>
             <Input icon="mail" etiqueta="Correo electrónico" value={datosCuenta.correo} readOnly />
@@ -129,15 +144,17 @@ export function Perfil() {
               return tipo === 'booleano' ? (
                 <label key={clave}>
                   {etiqueta}
-                  <select value={valor} onChange={e => cambiar(e.target.value)} aria-invalid={Boolean(errores[clave])}>
+                  <select value={valor} onChange={e => cambiar(e.target.value)} disabled={guardar.isPending}
+                    aria-invalid={Boolean(errores[clave])} aria-describedby={errores[clave] ? `${clave}-error` : undefined}>
                     <option value="">Selecciona</option><option value="true">Sí</option><option value="false">No</option>
                   </select>
-                  {errores[clave] && <span role="alert">{errores[clave]}</span>}
+                  {errores[clave] && <span id={`${clave}-error`} role="alert">{errores[clave]}</span>}
                 </label>
               ) : (
                 <div key={clave}>
                   <label htmlFor={clave}>{etiqueta}</label>
                   <Input id={clave} name={clave} etiqueta={etiqueta} value={valor} inputMode={tipo === 'numero' ? 'decimal' : undefined}
+                    maxLength={campo.maxLength} disabled={guardar.isPending}
                     placeholder={etiqueta} onChange={e => cambiar(e.target.value)} error={errores[clave]} />
                 </div>
               )
@@ -147,6 +164,7 @@ export function Perfil() {
               Guardar cambios
             </Button>
           </form>
+          )}
         </Card>
       )}
     </>

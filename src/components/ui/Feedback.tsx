@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
 
 /* ---------- Toast ---------- */
@@ -47,32 +47,38 @@ export function Modal({
   onCerrar: () => void
   children: ReactNode
 }) {
-  useEffect(() => {
-    if (!abierto) return
-    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && onCerrar()
-    document.addEventListener('keydown', alTeclear)
-    return () => document.removeEventListener('keydown', alTeclear)
-  }, [abierto, onCerrar])
+  const dialogo = useRef<HTMLDialogElement>(null)
+  const id = useId()
+
+  useLayoutEffect(() => {
+    const elemento = dialogo.current
+    if (!elemento || !abierto) return
+    elemento.showModal()
+    return () => elemento.close()
+  }, [abierto])
 
   if (!abierto) return null
   return (
-    <>
-      <div className="iscrim" onClick={onCerrar} />
-      <div className="imodal" role="dialog" aria-modal="true" aria-label={titulo}>
+      <dialog ref={dialogo} className="imodal" aria-labelledby={id} aria-describedby={subtitulo ? `${id}-descripcion` : undefined}
+        onCancel={e => { e.preventDefault(); onCerrar() }}
+        onClick={e => {
+          if (e.target !== e.currentTarget) return
+          const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect()
+          if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) onCerrar()
+        }}>
         <div className="ihead">
           <span className="ico bad">
             <Icon name={icono} />
           </span>
           <div className="grow">
-            <b>{titulo}</b>
-            {subtitulo && <div className="sub">{subtitulo}</div>}
+            <b id={id}>{titulo}</b>
+            {subtitulo && <div className="sub" id={`${id}-descripcion`}>{subtitulo}</div>}
           </div>
           <button type="button" className="iclose" onClick={onCerrar} aria-label="Cerrar">
             <Icon name="x" size="s" />
           </button>
         </div>
         {children}
-      </div>
-    </>
+      </dialog>
   )
 }
