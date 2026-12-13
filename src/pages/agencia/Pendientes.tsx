@@ -28,6 +28,7 @@ import { contarPendientes, tonoPendiente } from "../../lib/pendientes";
 import { colorRiesgo, nivelRiesgo, textoRiesgo } from "../../lib/riesgo";
 import { dinero } from "../../lib/pagos";
 import { calcularReparto } from "../../lib/repartos";
+import { PendientesApi } from "./PendientesApi";
 import {
   EVIDENCIA_DISPUTA,
   FACTORES_RIESGO,
@@ -107,6 +108,8 @@ export function Pendientes() {
         }
       />
 
+      <PendientesApi />
+      <p className="sub">Bandeja de ejemplo · sus acciones son simuladas.</p>
       <div className="sh" style={{ marginTop: 4 }}>
         <h2>
           <Icon name={icono} />

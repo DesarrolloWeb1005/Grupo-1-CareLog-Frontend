@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from 'react'
 import { contarPendientes } from '../lib/pendientes'
 import { calcularReparto } from '../lib/repartos'
-import { EN_VIVO, PENDIENTES, type Pendiente } from '../mocks/agencia'
+import { COLORES_RESUMEN, EN_VIVO, PENDIENTES, RESUMEN_HOY, type Pendiente } from '../mocks/agencia'
 
 const espera = <T>(valor: T, ms = 200) => new Promise<T>((r) => setTimeout(() => r(valor), ms))
 
@@ -141,6 +141,7 @@ export const obtenerPanel = () =>
     bloqueado: 3650,
     trabajosFallidos: 1,
     turnosHoy: 38,
+    resumen: RESUMEN_HOY.map(([icono, cantidad, etiqueta], i) => ({ icono, cantidad, etiqueta, color: COLORES_RESUMEN[i] })),
   })
 
 export const listarEnVivo = () => espera([...EN_VIVO])

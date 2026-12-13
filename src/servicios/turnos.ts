@@ -190,7 +190,7 @@ export async function cancelarTurno(id: string, motivo: string) {
 
 export function abrirDisputa(id: string, motivo: string, descripcion: string) {
   turnoPropio(uid(), id)
-  return api('/disputes', {
+  return api<{ ID_DISPUTA: string }>('/disputes', {
     method: 'POST',
     body: { ID_TURNO: id, MOTIVO: `${motivo}: ${descripcion.trim()}` },
   })
