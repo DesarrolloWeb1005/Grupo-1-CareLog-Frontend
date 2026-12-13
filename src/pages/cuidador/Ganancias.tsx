@@ -1,12 +1,13 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import {
   Button,
   Card,
   Chip,
   Estado,
-  Flag,
   IGrid,
   Icon,
+  Input,
   Modal,
   Note,
   PageHeader,
@@ -24,6 +25,7 @@ import {
 import { useAsync } from "../../lib/useAsync";
 import { dinero } from "../../lib/pagos";
 import type { Movimiento } from "../../mocks/cuenta";
+import { esIdTurno } from "../../servicios/turnosCuidador";
 
 const MOTIVOS = [
   "La nota fue rechazada sin motivo",
@@ -38,29 +40,21 @@ export function Ganancias() {
   const [filtro, setFiltro] = useState<"todos" | "liberado" | "retenido">(
     "todos",
   );
-  const [disputando, setDisputando] = useState<Movimiento | null>(null);
+  const [disputando, setDisputando] = useState(false);
+  const [idTurno, setIdTurno] = useState("");
   const [movimiento, setMovimiento] = useState<Movimiento | null>(null);
   const [motivo, setMotivo] = useState(MOTIVOS[0]);
   const [detalle, setDetalle] = useState("");
-  const [ocupado, setOcupado] = useState(false);
   const [retirando, setRetirando] = useState(false);
-  const enviarDisputa = async () => {
-    if (!disputando) return;
-
-    setOcupado(true);
-
-    try {
-      await abrirDisputaCuidador(disputando.id, motivo, detalle);
-
+  const disputa = useMutation({
+    mutationFn: () => abrirDisputaCuidador(idTurno.trim(), motivo, detalle),
+    onSuccess: () => {
       toast("Disputa abierta", "scale");
-      setDisputando(null);
+      setDisputando(false);
       setDetalle("");
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "No se pudo disputar.", "alert");
-    } finally {
-      setOcupado(false);
-    }
-  };
+    },
+  });
+  const maxDetalle = 150 - motivo.length - 2;
 
   if (cargando) return <Estado tipo="cargando" />;
 
@@ -92,7 +86,13 @@ export function Ganancias() {
     <>
       <PageHeader
         title="Ganancias"
-        actions={
+        actions={<>
+          <Button icon="scale" onClick={() => {
+            disputa.reset();
+            setIdTurno("");
+            setDetalle("");
+            setDisputando(true);
+          }}>Abrir disputa</Button>
           <Button
             variante="pri"
             icon="upload"
@@ -101,8 +101,11 @@ export function Ganancias() {
           >
             Retirar {dinero(datos.disponible)}
           </Button>
-        }
+        </>}
       />
+      {disputa.data?.ESTADO === "ABIERTA" && (
+        <Note tone="ok" icon="scale">Disputa abierta para el turno {disputa.data.ID_TURNO}.</Note>
+      )}
 
       <Stats>
         <Tile
@@ -163,7 +166,7 @@ export function Ganancias() {
       </Section>
 
       <Section
-        title="Movimientos"
+        title="Movimientos de ejemplo"
         icon="list"
         action={
           <div className="chips">
@@ -202,17 +205,6 @@ export function Ganancias() {
                   <b>{m.monto}</b>
                 </button>
 
-                {m.disputable && (
-                  <span className="row between" style={{ width: "100%" }}>
-                    <Flag tone="warn" icon="clock">
-                      Quedan {m.disputable.restante}
-                    </Flag>
-
-                    <Button sm icon="scale" onClick={() => setDisputando(m)}>
-                      Disputar
-                    </Button>
-                  </span>
-                )}
               </div>
             ))}
           </IGrid>
@@ -272,18 +264,15 @@ export function Ganancias() {
       <Modal
         abierto={!!disputando}
         titulo="Abrir disputa"
-        subtitulo={
-          disputando ? `${disputando.id} · el pago queda retenido` : ""
-        }
         icono="scale"
-        onCerrar={() => setDisputando(null)}
+        onCerrar={() => { if (!disputa.isPending) setDisputando(false); }}
       >
         <div style={{ margin: "14px 0" }}>
           <Note icon="clock">
-            Solo podés disputar durante las 24 h previas a la liquidación.
-            Quedan <b>{disputando?.disputable?.restante}</b>.
+            Ingresa el ID de un turno en el que participaste. La API comprueba si permite abrir una disputa.
           </Note>
         </div>
+        <Input etiqueta="ID del turno" placeholder="UUID del turno" value={idTurno} onChange={e => setIdTurno(e.target.value)} />
 
         <div className="ilab">
           <Icon name="list" size="s" />
@@ -306,20 +295,22 @@ export function Ganancias() {
         <Textarea
           etiqueta="Descripción de la disputa"
           rows={4}
+          maxLength={maxDetalle}
           value={detalle}
           onChange={(e) => setDetalle(e.target.value)}
           placeholder="Cuéntanos qué pasó"
         />
 
+        {disputa.error && <p role="alert">{disputa.error.message}</p>}
         <div className="iact">
-          <Button onClick={() => setDisputando(null)}>Cancelar</Button>
+          <Button disabled={disputa.isPending} onClick={() => setDisputando(false)}>Cancelar</Button>
 
           <Button
             variante="dsolid"
             icon="send"
-            cargando={ocupado}
-            disabled={detalle.trim().length < 10}
-            onClick={enviarDisputa}
+            cargando={disputa.isPending}
+            disabled={disputa.isPending || !esIdTurno(idTurno.trim()) || !detalle.trim() || detalle.trim().length > maxDetalle}
+            onClick={() => disputa.mutate()}
           >
             Enviar disputa
           </Button>
