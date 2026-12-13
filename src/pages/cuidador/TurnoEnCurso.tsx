@@ -120,7 +120,13 @@ function VerificarTurno({ id, guardado, usuario }: { id: string; guardado?: Turn
       <Card hi style={{ marginTop: 16 }}>
         {confirmado && <div className="row between"><b>{confirmado.TITULO}</b><StateBadge estado={confirmado.ESTADO} /></div>}
         {confirmado?.DIRECCION && <p className="sub">{confirmado.DIRECCION}</p>}
-        {resultado && <Note tone="ok">Visita cerrada. El registro se guardó y la tarea de IA quedó en cola.</Note>}
+        {resultado && (
+          <Note tone="ok">
+            <div>Visita cerrada. La tarea de IA quedó en cola.</div>
+            <div>ID del registro <code>{resultado.registroId}</code></div>
+            <div>ID del trabajo de IA <code>{resultado.trabajoId}</code></div>
+          </Note>
+        )}
         {!terminado && <>
           {!confirmado && <>
             <p className="sub">Usa los datos del domicilio y del horario que te compartió la familia.</p>

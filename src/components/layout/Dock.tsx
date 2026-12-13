@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Avatar, Icon } from '../ui'
 import { useSesion } from '../../context/SesionContext'
-import { useCantidadPendientes } from '../../servicios/agencia'
+import { useBandejaAgencia } from '../../servicios/pendientesApi'
 import { NAV, esGrupo, type EntradaNav } from '../../config/navegacion'
 
 const CLAVE_EXPANDIDO = 'carelog.dock'
@@ -18,7 +18,8 @@ export function Dock({ expandido, onAlternar }: { expandido: boolean; onAlternar
   const [tip, setTip] = useState<{ texto: string; y: number; x: number } | null>(null)
 
   const rol = sesion!.rol
-  const contadores = { pendientes: useCantidadPendientes() }
+  const { pendientes } = useBandejaAgencia()
+  const contadores = { pendientes: pendientes.length }
   const grupoActivo = (items: EntradaNav[]) => items.some((i) => pathname.startsWith(i.ruta))
 
   const posicionarPill = () => {

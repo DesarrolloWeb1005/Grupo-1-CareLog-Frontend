@@ -27,6 +27,7 @@ export function DetalleTurno() {
   const [motivo, setMotivo] = useState('')
   const [motivoDisputa, setMotivoDisputa] = useState(MOTIVOS_DISPUTA[0])
   const [detalle, setDetalle] = useState('')
+  const [disputa, setDisputa] = useState<{ turno: string; id: string } | null>(null)
   const accion = useMutation({ mutationFn: (ejecutar: () => Promise<unknown>) => ejecutar() })
   const ocupado = accion.isPending
 
@@ -80,6 +81,7 @@ export function DetalleTurno() {
         actions={acciones}
       />
 
+      {disputa?.turno === t.id && <Note tone="ok">Disputa abierta · ID <code>{disputa.id}</code></Note>}
       <Card hi hero>
         <div className="row between" style={{ marginBottom: 26 }}>
           <div className="meta" style={{ gap: '10px 18px', margin: 0 }}>
@@ -195,7 +197,10 @@ export function DetalleTurno() {
         <Textarea etiqueta="Descripción de la disputa" rows={4} maxLength={150 - motivoDisputa.length - 2} value={detalle} onChange={(e) => setDetalle(e.target.value)} placeholder="Cuéntanos qué pasó" />
         <div className="iact">
           <Button onClick={() => setModal(null)}>Cancelar</Button>
-          <Button variante="dsolid" icon="send" cargando={ocupado} disabled={detalle.trim().length < 10 || ocupado || motivoDisputa.length + 2 + detalle.trim().length > 150} onClick={() => ejecutar(() => abrirDisputa(t.id, motivoDisputa, detalle), 'Disputa abierta', 'scale')}>Enviar disputa</Button>
+          <Button variante="dsolid" icon="send" cargando={ocupado} disabled={detalle.trim().length < 10 || ocupado || motivoDisputa.length + 2 + detalle.trim().length > 150} onClick={() => ejecutar(async () => {
+            const respuesta = await abrirDisputa(t.id, motivoDisputa, detalle)
+            setDisputa({ turno: t.id, id: respuesta.ID_DISPUTA })
+          }, 'Disputa abierta', 'scale')}>Enviar disputa</Button>
         </div>
       </Modal>
     </>

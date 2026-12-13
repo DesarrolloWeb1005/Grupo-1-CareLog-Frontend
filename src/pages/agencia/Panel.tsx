@@ -4,13 +4,13 @@ import { obtenerPanel, usePendientes } from '../../servicios/agencia'
 import { useAsync } from '../../lib/useAsync'
 import { contarPendientes, tonoPendiente } from '../../lib/pendientes'
 import { dinero } from '../../lib/pagos'
-import { COLORES_RESUMEN, RESUMEN_HOY } from '../../mocks/agencia'
+import { useBandejaAgencia } from '../../servicios/pendientesApi'
 
-/** Panel de la agencia. Steve (S5): contadores y turnos del día cuando el backend los publique. */
 export function Panel() {
   const navegar = useNavigate()
   const panel = useAsync(obtenerPanel)
   const pendientes = usePendientes()
+  const { pendientes: bandeja } = useBandejaAgencia()
 
   if (panel.cargando) return <Estado tipo="cargando" />
   if (panel.error || !panel.datos) return <Estado tipo="error" detalle={panel.error ?? undefined} accion={<Button sm icon="refresh" onClick={panel.recargar}>Reintentar</Button>} />
@@ -21,13 +21,20 @@ export function Panel() {
 
   return (
     <>
-      <PageHeader title="Panel" actions={<span className="sub">Actualizado hace 12 s</span>} />
+      <PageHeader title="Panel" />
+      <Section title="Bandeja de esta sesión" icon="inbox">
+        <Stats>
+          <Tile icon="shield" value={bandeja.filter(p => p.tipo === 'registro').length} label="registros de cuidado" onClick={() => ir('all')} />
+          <Tile icon="scale" value={bandeja.filter(p => p.tipo === 'disputa').length} label="disputas" onClick={() => ir('all')} />
+        </Stats>
+      </Section>
+      <p className="sub">Resumen de la agencia con datos de ejemplo.</p>
 
       <Card tint hero>
         <div className="row">
           <span className="ti ok"><Icon name="lock" size="xl" /></span>
           <div className="grow"><div className="sub">Dinero bloqueado</div><div className="big">{dinero(panel.datos.bloqueado)}</div></div>
-          <Button variante="pri" icon="inbox" onClick={() => ir('all')}>Ver pendientes</Button>
+          <Button variante="pri" icon="inbox" onClick={() => ir('all')}>Ver bandeja</Button>
         </div>
       </Card>
 
@@ -42,9 +49,9 @@ export function Panel() {
 
       <Section title={`Hoy · ${panel.datos.turnosHoy} turnos`} icon="activity" action={<Button variante="ghost" sm onClick={() => navegar('/agencia/en-vivo')}>En vivo <Icon name="chev" size="s" /></Button>}>
         <Card>
-          <div className="stackbar">{RESUMEN_HOY.map(([, n], i) => <i key={i} style={{ flex: n, background: COLORES_RESUMEN[i] }} />)}</div>
+          <div className="stackbar">{panel.datos.resumen.map(({ etiqueta, cantidad, color }) => <i key={etiqueta} style={{ flex: cantidad, background: color }} />)}</div>
           <div style={{ marginTop: 16 }}>
-            <Stats>{RESUMEN_HOY.map(([icono, n, etiqueta]) => <Tile key={etiqueta} icon={icono} value={n} label={etiqueta} />)}</Stats>
+            <Stats>{panel.datos.resumen.map(({ icono, cantidad, etiqueta }) => <Tile key={etiqueta} icon={icono} value={cantidad} label={etiqueta} />)}</Stats>
           </div>
         </Card>
       </Section>

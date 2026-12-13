@@ -25,6 +25,7 @@ export function EnVivo() {
   return (
     <>
       <PageHeader title="En vivo" actions={<div className="chips">{FILTROS.map(([k, l]) => <Chip key={k} activo={filtro === k} onClick={() => setFiltro(k)}>{l}</Chip>)}</div>} />
+      <p className="sub">Turnos de ejemplo.</p>
       {!datos && cargando ? <Estado tipo="cargando" /> : error && !datos ? (
         <Estado tipo="error" detalle={error} accion={<Button sm icon="refresh" onClick={recargar}>Reintentar</Button>} />
       ) : visibles.length === 0 ? (
