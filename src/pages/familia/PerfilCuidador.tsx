@@ -2,13 +2,13 @@ import { useNavigate, useParams } from 'react-router'
 import { Avatar, Button, Card, Estado, Flag, IGrid, Icon, PageHeader, Section, Stats, Tile } from '../../components/ui'
 import { TarjetaTurno } from './componentes'
 import { listarTurnos, obtenerCuidador } from '../../servicios/turnos'
-import { useAsync } from '../../lib/useAsync'
+import { useFamiliaQuery } from './useFamiliaQuery'
 
 export function PerfilCuidador() {
   const { id = '' } = useParams()
   const navegar = useNavigate()
-  const cuidador = useAsync(() => obtenerCuidador(id), [id])
-  const turnos = useAsync(listarTurnos)
+  const cuidador = useFamiliaQuery('cuidador', () => obtenerCuidador(id), [id])
+  const turnos = useFamiliaQuery('turnos', listarTurnos)
 
   if (cuidador.cargando) return <Estado tipo="cargando" />
   if (cuidador.error || !cuidador.datos)

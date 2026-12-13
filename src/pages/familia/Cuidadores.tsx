@@ -1,10 +1,10 @@
 import { Button, Estado, IGrid, PageHeader } from '../../components/ui'
 import { TarjetaCuidador } from './componentes'
 import { listarCuidadores } from '../../servicios/turnos'
-import { useAsync } from '../../lib/useAsync'
+import { useFamiliaQuery } from './useFamiliaQuery'
 
 export function Cuidadores() {
-  const { datos, cargando, error, recargar } = useAsync(listarCuidadores)
+  const { datos, cargando, error, recargar } = useFamiliaQuery('cuidadores', listarCuidadores)
   return (
     <>
       <PageHeader title="Cuidadores" />

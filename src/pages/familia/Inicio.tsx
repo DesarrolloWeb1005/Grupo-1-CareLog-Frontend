@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router'
 import { Avatar, Button, Card, Estado, IGrid, IconCard, Meta, PageHeader, Section, StateBadge, Stats, Steps, Tile, Icon } from '../../components/ui'
 import { Categorias, TarjetaCuidador, TarjetaTurno } from './componentes'
-import { listarCuidadores, listarTurnos } from '../../servicios/turnos'
-import { useAsync } from '../../lib/useAsync'
+import { esEjemplo, listarCuidadores, listarTurnos } from '../../servicios/turnos'
+import { useFamiliaQuery } from './useFamiliaQuery'
 import { calcularPago, dinero } from '../../lib/pagos'
 import { HORAS_ESTADO } from '../../mocks/turnos'
 import { useSesion } from '../../context/SesionContext'
@@ -10,8 +10,8 @@ import { useSesion } from '../../context/SesionContext'
 export function Inicio() {
   const navegar = useNavigate()
   const { sesion } = useSesion()
-  const turnos = useAsync(listarTurnos)
-  const cuidadores = useAsync(listarCuidadores)
+  const turnos = useFamiliaQuery('turnos', listarTurnos)
+  const cuidadores = useFamiliaQuery('cuidadores', listarCuidadores)
 
   if (turnos.cargando || cuidadores.cargando) return <Estado tipo="cargando" />
   if (turnos.error || cuidadores.error || !turnos.datos || !cuidadores.datos)
@@ -36,22 +36,22 @@ export function Inicio() {
             <div className="row">
               <Avatar iniciales={cuidadorActivo?.iniciales ?? '?'} size={56} />
               <div>
-                <b style={{ fontSize: '1.3rem' }}>{cuidadorActivo?.nombre.split(' ')[0]} con {activo.para.toLowerCase()}</b>
+                <b style={{ fontSize: '1.3rem' }}>{cuidadorActivo?.nombre.split(' ')[0] ?? 'Cuidador asignado'} con {activo.para.toLowerCase()}</b>
                 <div className="meta">
                   <Meta icon="clock">{activo.inicio}–{activo.fin}</Meta>
-                  <Meta icon="pin">Calle Robles 214</Meta>
+                  <Meta icon="pin">{activo.direccion ?? 'Ubicación de ejemplo'}</Meta>
                 </div>
               </div>
             </div>
             <StateBadge estado={activo.estado} />
           </div>
-          <div style={{ margin: '28px 0 24px' }}><Steps estado={activo.estado} horas={HORAS_ESTADO} /></div>
-          <Stats>
+          <div style={{ margin: '28px 0 24px' }}><Steps estado={activo.estado} horas={esEjemplo(activo.id) ? HORAS_ESTADO : undefined} /></div>
+          {esEjemplo(activo.id) && <Stats>
             <Tile icon="pin" value="38 m" label="llegó 09:04" />
             <Tile icon="qr" value="QR" label="verificado" />
             <Tile icon="pill" value="12:30" label="medicina" tone="warn" />
             <Tile icon="lock" value={dinero(calcularPago(activo).bruto)} label="retenido"/>
-          </Stats>
+          </Stats>}
         </Card>
       ) : (
         <Estado tipo="vacio" titulo="No hay un turno en curso" detalle="Cuando un cuidador llegue, lo verás aquí en vivo." />

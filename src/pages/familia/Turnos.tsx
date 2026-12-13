@@ -3,15 +3,15 @@ import { useNavigate } from 'react-router'
 import { Button, Chip, Estado, IGrid, PageHeader, Tabs } from '../../components/ui'
 import { TarjetaTurno } from './componentes'
 import { listarCuidadores, listarTurnos } from '../../servicios/turnos'
-import { useAsync } from '../../lib/useAsync'
+import { useFamiliaQuery } from './useFamiliaQuery'
 import { CATEGORIAS, type Pestana } from '../../mocks/turnos'
 
 export function Turnos() {
   const navegar = useNavigate()
   const [pestana, setPestana] = useState<Pestana>('next')
   const [tipos, setTipos] = useState<string[]>([])
-  const turnos = useAsync(listarTurnos)
-  const cuidadores = useAsync(listarCuidadores)
+  const turnos = useFamiliaQuery('turnos', listarTurnos)
+  const cuidadores = useFamiliaQuery('cuidadores', listarCuidadores)
 
   const visibles = useMemo(
     () => (turnos.datos ?? []).filter((t) => t.pestana === pestana && (tipos.length === 0 || tipos.includes(t.tipo))),

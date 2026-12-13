@@ -18,8 +18,7 @@ import {
   obtenerResumenPagos,
   liberarPagoFamilia,
 } from "../../servicios/turnos";
-import { elegirMetodoPredeterminado } from "../../servicios/metodosPago";
-import { useAsync } from "../../lib/useAsync";
+import { useFamiliaQuery } from "./useFamiliaQuery";
 import { calcularPago, dinero } from "../../lib/pagos";
 import { puedeLiberarPago } from "../../lib/liberaciones";
 import { CUIDADORES, type Turno } from "../../mocks/turnos";
@@ -27,7 +26,7 @@ import { CUIDADORES, type Turno } from "../../mocks/turnos";
 export function Pagos() {
   const navegar = useNavigate();
   const toast = useToast();
-  const { datos, cargando, error, recargar } = useAsync(obtenerResumenPagos);
+  const { datos, cargando, error, recargar } = useFamiliaQuery("pagos", obtenerResumenPagos);
   const [agregando, setAgregando] = useState(false);
   const [liberando, setLiberando] = useState<Turno | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -35,15 +34,6 @@ export function Pagos() {
     setAgregando(false);
     recargar();
     toast("Método de pago guardado", "check");
-  };
-  const hacerPredeterminada = (id: string) => {
-    try {
-      elegirMetodoPredeterminado(id);
-      recargar();
-      toast("Tarjeta predeterminada actualizada", "check");
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "No se pudo actualizar.", "alert");
-    }
   };
   const confirmarLiberacion = async () => {
     if (!liberando) return;
@@ -105,19 +95,19 @@ export function Pagos() {
         <Tile
           icon="lock"
           value={dinero(datos.retenido)}
-          label={`retenido · ${datos.turnosRetenidos.length} turnos`}
+          label={`retención de ejemplo · ${datos.turnosRetenidos.length} turnos`}
         />
 
         <Tile
           icon="check"
           value={dinero(datos.pagadoMes)}
-          label="pagado en diciembre"
+          label="pagos de ejemplo"
         />
 
         <Tile
           icon="x"
           value={dinero(datos.penalizaciones)}
-          label="penalizaciones"
+          label="penalizaciones de ejemplo"
           tone="bad"
         />
 
@@ -130,34 +120,26 @@ export function Pagos() {
       </Stats>
 
       <Section title="Métodos de pago" icon="wallet">
+        {datos.metodos.length === 0 && <Estado tipo="vacio" titulo="Aún no tienes métodos de pago" />}
         <IGrid min={250}>
           {datos.metodos.map((m) => (
             <div key={m.id} className="issue50-metodo">
               <div>
                 <b>
-                  {m.marca} •••• {m.ultimos4}
+                  {m.tipo}{m.ultimos4 && ` •••• ${m.ultimos4}`}
                 </b>
                 <div className="sub">
                   {m.predeterminada
-                    ? "Tarjeta predeterminada"
-                    : "Tarjeta guardada"}
+                    ? "Método predeterminado"
+                    : "Método guardado"}
                 </div>
               </div>
-
-              <Button
-                sm
-                disabled={m.predeterminada}
-                icon={m.predeterminada ? "check" : "wallet"}
-                onClick={() => hacerPredeterminada(m.id)}
-              >
-                {m.predeterminada ? "Predeterminada" : "Usar por defecto"}
-              </Button>
             </div>
           ))}
         </IGrid>
       </Section>
 
-      <Section title="Se libera" icon="clock">
+      <Section title="Liberaciones de ejemplo" icon="clock">
         <IGrid min={260}>
           {datos.turnosRetenidos.map((t) => {
             const disponible = puedeLiberarPago(t);
@@ -200,7 +182,7 @@ export function Pagos() {
         </IGrid>
       </Section>
 
-      <Section title="Movimientos" icon="list">
+      <Section title="Movimientos de ejemplo" icon="list">
         <IGrid min={260}>
           {datos.movimientos.map((m, i) => (
             <IconCard
