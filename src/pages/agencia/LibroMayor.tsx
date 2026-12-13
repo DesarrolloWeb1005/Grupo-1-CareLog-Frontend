@@ -81,7 +81,7 @@ export function LibroMayor() {
   return (
     <>
       <PageHeader
-        title="Libro mayor"
+        title="Libro mayor de ejemplo"
         actions={
           <Button
             variante="pri"
