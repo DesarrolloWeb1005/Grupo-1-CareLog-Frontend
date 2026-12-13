@@ -8,8 +8,9 @@ import {
 import { abrirDisputa, cancelarTurno, esEjemplo, explicarConflictoTurno, obtenerCuidador, obtenerTurno, publicarTurno } from '../../servicios/turnos'
 import { useFamiliaQuery } from './useFamiliaQuery'
 import { esCancelado, FLUJO } from '../../lib/estados'
-import { calcularPago, calcularPenalizacion, dinero } from '../../lib/pagos'
+import { calcularPago, calcularPenalizacion, condicionCancelacion, dinero } from '../../lib/pagos'
 import { HORAS_ESTADO, TAREAS } from '../../mocks/turnos'
+import { AvisoMetodoPago } from './AvisoMetodoPago'
 
 const MOTIVOS_DISPUTA = ['El cuidador no llegó a tiempo', 'Tareas incompletas', 'Cobro incorrecto', 'Otro']
 
@@ -25,6 +26,7 @@ export function DetalleTurno() {
 
   const [modal, setModal] = useState<'cancelar' | 'disputa' | null>(null)
   const [motivo, setMotivo] = useState('')
+  const [momentoCancelacion, setMomentoCancelacion] = useState(Date.now)
   const [motivoDisputa, setMotivoDisputa] = useState(MOTIVOS_DISPUTA[0])
   const [detalle, setDetalle] = useState('')
   const [disputa, setDisputa] = useState<{ turno: string; id: string } | null>(null)
@@ -42,8 +44,7 @@ export function DetalleTurno() {
   const ejemplo = esEjemplo(t.id)
   const idx = FLUJO.indexOf(t.estado as (typeof FLUJO)[number])
   const cancelado = esCancelado(t.estado)
-  const penaliza = t.estado === 'CLAIMED' || (t.estado === 'PUBLISHED' && Boolean(t.inicioISO)
-    && Date.parse(t.inicioISO!) - Date.now() <= 24 * 60 * 60 * 1000)
+  const condicion = condicionCancelacion(t.estado, t.inicioISO, momentoCancelacion)
 
   const ejecutar = async (accion: () => Promise<unknown>, mensaje: string, icono: string) => {
     try {
@@ -63,13 +64,17 @@ export function DetalleTurno() {
     <>
       {t.estado === 'DRAFT' && <Button variante="pri" icon="send" cargando={ocupado} onClick={() => ejecutar(() => publicarTurno(t.id), 'Turno publicado', 'send')}>Publicar</Button>}
       {['DRAFT', 'PUBLISHED', 'CLAIMED'].includes(t.estado) && (
-        <Button variante="danger" icon="x" onClick={() => setModal('cancelar')}>Cancelar</Button>
+        <Button variante="danger" icon="x" onClick={() => {
+          accion.reset()
+          setMomentoCancelacion(Date.now())
+          setModal('cancelar')
+        }}>Cancelar</Button>
       )}
       {['PUBLISHED', 'CLAIMED', 'IN_PROGRESS'].includes(t.estado) && (
         <Button icon="qr" onClick={() => navegar(`/familia/turnos/${t.id}/qr`)}>Generar QR</Button>
       )}
       {['PUBLISHED', 'CLAIMED', 'IN_PROGRESS', 'COMPLETED'].includes(t.estado) && (
-        <Button icon="scale" onClick={() => setModal('disputa')}>Disputar</Button>
+        <Button icon="scale" onClick={() => { accion.reset(); setModal('disputa') }}>Disputar</Button>
       )}
     </>
   )
@@ -82,6 +87,7 @@ export function DetalleTurno() {
       />
 
       {disputa?.turno === t.id && <Note tone="ok">Disputa abierta · ID <code>{disputa.id}</code></Note>}
+      {!ejemplo && (t.estado === 'DRAFT' || t.estado === 'PUBLISHED') && <AvisoMetodoPago />}
       <Card hi hero>
         <div className="row between" style={{ marginBottom: 26 }}>
           <div className="meta" style={{ gap: '10px 18px', margin: 0 }}>
@@ -176,16 +182,24 @@ export function DetalleTurno() {
       {/* Cancelar turno */}
       <Modal abierto={modal === 'cancelar'} titulo="Cancelar turno" subtitulo={`${t.id} · ${t.tipo}`} icono="x" onCerrar={() => setModal(null)}>
         <div style={{ margin: '14px 0' }}>
-          {penaliza
-            ? <Note tone="bad" icon="alert">Penalización estimada: <b>{dinero(penalizacion)}</b> (10 %).</Note>
-            : <Note tone="ok" icon="check">Sin costo: faltan más de 24 h para el turno.</Note>}
+          {condicion === 'penalizacion' && <Note tone="bad" icon="alert">Penalización estimada de <b>{dinero(penalizacion)}</b> (10 %).</Note>}
+          {condicion === 'sin-costo' && <Note tone="ok" icon="check">{t.estado === 'DRAFT' ? 'Cancelar este borrador no tiene costo.' : 'Faltan más de 24 horas. La cancelación no tiene costo.'}</Note>}
+          {condicion === 'iniciada' && <Note tone="warn" icon="clock">Ya pasó la hora de inicio del turno asignado. La cancelación está cerrada.</Note>}
+          {condicion === 'por-confirmar' && <Note tone="warn" icon="clock">La API confirmará la condición de cancelación.</Note>}
         </div>
         <div className="ilab"><Icon name="pen" size="s" />Motivo</div>
         <Textarea etiqueta="Motivo de la cancelación" rows={3} maxLength={120} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Cuéntanos por qué cancelas" />
         <div className="sub" style={{ textAlign: 'right' }}>{motivo.length}/120</div>
+        {modal === 'cancelar' && accion.error && <p role="alert">{explicarConflictoTurno(accion.error)}</p>}
         <div className="iact">
           <Button onClick={() => setModal(null)}>Volver</Button>
-          <Button variante="dsolid" icon="x" cargando={ocupado} disabled={motivo.trim().length < 3 || ocupado} onClick={() => ejecutar(() => cancelarTurno(t.id, motivo), 'Turno cancelado', 'x')}>Confirmar cancelación</Button>
+          <Button variante="dsolid" icon="x" cargando={ocupado} disabled={condicion === 'iniciada' || motivo.trim().length < 3 || ocupado} onClick={() => {
+            const ahora = Date.now()
+            setMomentoCancelacion(ahora)
+            if (condicionCancelacion(t.estado, t.inicioISO, ahora) === condicion) {
+              void ejecutar(() => cancelarTurno(t.id, motivo), 'Turno cancelado', 'x')
+            }
+          }}>Confirmar cancelación</Button>
         </div>
       </Modal>
 
@@ -195,6 +209,7 @@ export function DetalleTurno() {
         <div className="chips">{MOTIVOS_DISPUTA.map((m) => <Chip key={m} activo={motivoDisputa === m} onClick={() => setMotivoDisputa(m)}>{m}</Chip>)}</div>
         <div className="ilab"><Icon name="pen" size="s" />Descripción</div>
         <Textarea etiqueta="Descripción de la disputa" rows={4} maxLength={150 - motivoDisputa.length - 2} value={detalle} onChange={(e) => setDetalle(e.target.value)} placeholder="Cuéntanos qué pasó" />
+        {modal === 'disputa' && accion.error && <p role="alert">{explicarConflictoTurno(accion.error)}</p>}
         <div className="iact">
           <Button onClick={() => setModal(null)}>Cancelar</Button>
           <Button variante="dsolid" icon="send" cargando={ocupado} disabled={detalle.trim().length < 10 || ocupado || motivoDisputa.length + 2 + detalle.trim().length > 150} onClick={() => ejecutar(async () => {
