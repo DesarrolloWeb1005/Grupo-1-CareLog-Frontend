@@ -13,7 +13,7 @@ export function Certificaciones() {
   const { sesion } = useSesion()
   const key = ['certificaciones-enviadas', sesion?.usuario.id]
   const catalogo = useQuery({ queryKey: ['catalogo-certificaciones'], queryFn: ({ signal }) => listarCertificaciones(signal) })
-  const { data: enviadas } = useQuery<Solicitud[]>({ queryKey: key, queryFn: async () => [], initialData: [], staleTime: Infinity })
+  const { data: enviadas } = useQuery<Solicitud[]>({ queryKey: key, queryFn: async () => [], initialData: [], staleTime: Infinity, gcTime: Infinity })
   const [seleccion, setSeleccion] = useState<CertificacionCatalogo | null>(null)
   const [documento, setDocumento] = useState('')
   const [emision, setEmision] = useState('')

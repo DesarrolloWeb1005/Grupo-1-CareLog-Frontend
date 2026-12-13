@@ -11,6 +11,10 @@ const VIGENCIA = 300
 /** QR de check-in (turno asignado) o check-out (turno en curso), con cuenta regresiva de 300 s. */
 export function QrTurno() {
   const { id = '' } = useParams()
+  return <GeneradorQr key={id} id={id} />
+}
+
+function GeneradorQr({ id }: { id: string }) {
   const navegar = useNavigate()
   const cliente = useQueryClient()
   const turno = useFamiliaQuery('turno', () => obtenerTurno(id), [id])
@@ -26,13 +30,19 @@ export function QrTurno() {
   })
   const token = qr.isSuccess ? qr.data.token : null
   const restante = qr.data ? Math.max(0, Math.ceil((qr.data.vence - ahora) / 1000)) : 0
+  const activo = Boolean(token) && restante > 0
   const generando = qr.isPending
 
   useEffect(() => {
-    if (!token || restante <= 0) return
-    const t = window.setTimeout(() => setAhora(Date.now()), 1000)
-    return () => window.clearTimeout(t)
-  }, [token, restante])
+    if (!activo) return
+    const actualizar = () => setAhora(Date.now())
+    const t = window.setInterval(actualizar, 1000)
+    document.addEventListener('visibilitychange', actualizar)
+    return () => {
+      window.clearInterval(t)
+      document.removeEventListener('visibilitychange', actualizar)
+    }
+  }, [activo])
 
   const volver = () => navegar(`/familia/turnos/${id}`)
   if (turno.cargando) return <Estado tipo="cargando" />
@@ -51,8 +61,10 @@ export function QrTurno() {
         <div className="row">
           {(['entrada', 'salida'] as const).map(opcion => (
             <Button key={opcion} disabled={generando} aria-pressed={tipo === opcion} onClick={() => {
-              setSeleccion(opcion)
-              qr.reset()
+              if (tipo !== opcion) {
+                setSeleccion(opcion)
+                qr.reset()
+              }
             }}>{opcion === 'entrada' ? 'Entrada' : 'Salida'}</Button>
           ))}
         </div>

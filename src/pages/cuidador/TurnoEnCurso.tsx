@@ -9,6 +9,7 @@ import { distanciaMetros, type Coordenadas } from '../../lib/geo'
 import { ubicacionActual } from '../../lib/ubicacion'
 import { esIdTurno, turnosGuardados, type TurnoCuidadorApi } from '../../servicios/turnosCuidador'
 import { cerrarTurno, confirmarLlegada, MAX_NOTA, mensajeVerificacion, RADIO_METROS, VENTANA_MINUTOS } from '../../servicios/turnoEnCurso'
+import { exigirSesionVigente } from '../../servicios/api'
 
 type Fase = 'entrada' | 'salida'
 
@@ -56,6 +57,7 @@ export function TurnoEnCurso() {
 
 function VerificarTurno({ id, guardado, usuario }: { id: string; guardado?: TurnoCuidadorApi; usuario: string }) {
   const cliente = useQueryClient()
+  const { sesion } = useSesion()
   const [confirmado, setConfirmado] = useState(guardado)
   const [fase, setFase] = useState<Fase>(guardado?.ESTADO === 'IN_PROGRESS' ? 'salida' : 'entrada')
   const [latitud, setLatitud] = useState('')
@@ -80,6 +82,7 @@ function VerificarTurno({ id, guardado, usuario }: { id: string; guardado?: Turn
     mutationFn: async () => {
       if (!domicilio) throw new Error('Completa las coordenadas del domicilio.')
       const posicion = await ubicacionActual()
+      exigirSesionVigente(sesion)
       setGps(posicion)
       const distancia = distanciaMetros(posicion, domicilio)
       const datos = { id, ubicacion: posicion, distancia, qrToken: qr }

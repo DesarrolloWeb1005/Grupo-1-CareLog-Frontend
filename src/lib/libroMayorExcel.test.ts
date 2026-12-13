@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import ExcelJS from "exceljs";
 import { crearLibroMayorExcel, totalesLibroMayor } from "./libroMayorExcel";
 import { ASIENTOS } from "../mocks/sistema";
 
@@ -35,5 +36,9 @@ describe("Exportación Excel del libro mayor", () => {
 
     const buffer = await libro.xlsx.writeBuffer();
     expect(buffer.byteLength).toBeGreaterThan(1000);
+    const reabierto = new ExcelJS.Workbook();
+    await reabierto.xlsx.load(buffer);
+    expect(reabierto.getWorksheet("Asientos")?.getCell("G16").value).toBe("CUADRADO");
+    expect(reabierto.getWorksheet("Resumen")?.getCell("B8").value).toBe(1644);
   });
 });

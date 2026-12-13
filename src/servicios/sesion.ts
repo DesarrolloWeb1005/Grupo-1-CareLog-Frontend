@@ -29,7 +29,9 @@ function leerSesion(): Sesion | null {
     const valor = localStorage.getItem(CLAVE)
     if (!valor) return null
     const sesion = JSON.parse(valor) as Sesion
-    return sesion.expira > Date.now() && sesion.token && sesion.usuario?.id
+    return Number.isFinite(sesion.expira) && sesion.expira > Date.now()
+      && typeof sesion.token === 'string' && Boolean(sesion.token)
+      && typeof sesion.usuario?.id === 'string' && Boolean(sesion.usuario.id)
       && Object.hasOwn(ROLES, sesion.rol) ? sesion : null
   } catch {
     return null
@@ -42,6 +44,19 @@ export const obtenerSesion = () => actual
 export function escucharSesion(listener: () => void) {
   listeners.add(listener)
   return () => { listeners.delete(listener) }
+}
+
+export function sincronizarSesion() {
+  function recibirCambio(evento: StorageEvent) {
+    if (evento.key !== CLAVE && evento.key !== null) return
+    const nueva = leerSesion()
+    if (nueva?.token === actual?.token) return
+    actual = nueva
+    listeners.forEach(listener => listener())
+  }
+
+  window.addEventListener('storage', recibirCambio)
+  return () => window.removeEventListener('storage', recibirCambio)
 }
 
 export function fijarSesion(sesion: Sesion | null) {

@@ -201,10 +201,14 @@ export async function generarQr(id: string, tipo: 'entrada' | 'salida') {
   const base = turnoPropio(usuario, id)
   const ruta = tipo === 'entrada' ? 'check-in' : 'check-out'
   const qr = await api<{ TOKEN_QR: string; EXPIRA_EN: string }>(`/shifts/${id}/${ruta}/qr`, { method: 'POST' })
+  const vence = Date.parse(qr?.EXPIRA_EN)
+  if (typeof qr?.TOKEN_QR !== 'string' || !qr.TOKEN_QR.trim() || !Number.isFinite(vence)) {
+    throw new ErrorApi(502, 'La API no devolvió un código QR válido.')
+  }
   const estado = tipo === 'entrada' ? 'CLAIMED' : 'IN_PROGRESS'
   const pestana = tipo === 'entrada' ? 'next' : 'act'
   guardarTurno(usuario, { ...base, estado, pestana })
-  return { token: qr.TOKEN_QR, vence: Date.parse(qr.EXPIRA_EN) }
+  return { token: qr.TOKEN_QR, vence }
 }
 
 export function explicarConflictoTurno(error: unknown) {

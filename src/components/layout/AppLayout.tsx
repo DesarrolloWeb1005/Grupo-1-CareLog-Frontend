@@ -22,7 +22,7 @@ export function AppLayout() {
   const alternarDock = (v?: boolean) => setExpandido((e) => (v === undefined ? !e : v))
 
   return (
-    <div className="app">
+    <div className="app" key={sesion.usuario.id}>
       <IconDefs />
       <Dock expandido={expandido} onAlternar={alternarDock} />
       <div className="main">
