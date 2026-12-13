@@ -553,3 +553,27 @@
     grid-template-columns: 1fr;
   }
 }
+dialog.imodal {
+  margin: 0;
+  border: 0;
+  box-sizing: border-box;
+}
+
+dialog.imodal::backdrop {
+  background: rgba(10, 28, 35, .45);
+  backdrop-filter: blur(3px);
+}
+
+.login-ver-clave {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  padding: 2px;
+}
+
+.rolepick:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

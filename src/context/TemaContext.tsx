@@ -10,11 +10,15 @@ export const useTema = () => useContext(TemaContext)
 const CLAVE = 'carelog.tema'
 
 export function TemaProvider({ children }: { children: ReactNode }) {
-  const [oscuro, setOscuro] = useState(() => localStorage.getItem(CLAVE) === 'oscuro')
+  const [oscuro, setOscuro] = useState(() => {
+    try { return localStorage.getItem(CLAVE) === 'oscuro' } catch { return false }
+  })
 
   useEffect(() => {
     document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
-    localStorage.setItem(CLAVE, oscuro ? 'oscuro' : 'claro')
+    try { localStorage.setItem(CLAVE, oscuro ? 'oscuro' : 'claro') } catch {
+      // El tema sigue disponible en esta pestaña.
+    }
   }, [oscuro])
 
   return <TemaContext.Provider value={{ oscuro, alternar: () => setOscuro((v) => !v) }}>{children}</TemaContext.Provider>

@@ -6,11 +6,13 @@ import { INICIO_POR_ROL, ROLES, type Rol } from '../../config/navegacion'
 import { useSesion } from '../../context/SesionContext'
 import { registrar } from '../../servicios/acceso'
 import { ErrorApi } from '../../lib/errores'
+import { useTema } from '../../context/TemaContext'
 
 type Errores = Partial<Record<'nombre' | 'apellido' | 'correo' | 'clave' | 'general', string>>
 
 export function Login() {
   const { sesion, iniciarSesion } = useSesion()
+  const { oscuro, alternar } = useTema()
   const [rol, setRol] = useState<Exclude<Rol, 'agencia'>>('familia')
   const [registro, setRegistro] = useState(false)
   const [verClave, setVerClave] = useState(false)
@@ -26,6 +28,8 @@ export function Login() {
           CORREO: correo.trim(), password: clave, ROL: rol === 'familia' ? 'CLIENTE' : 'CUIDADOR',
           PRIMER_NOMBRE: nombre.trim(), PRIMER_APELLIDO: apellido.trim(),
         })
+        setRegistro(false)
+        setVerClave(false)
       }
       await iniciarSesion(correo.trim(), clave)
     },
@@ -44,9 +48,11 @@ export function Login() {
     if (acceso.isPending) return
     if (registro && !nombre.trim()) nuevos.nombre = 'Escribe tu primer nombre'
     if (registro && !apellido.trim()) nuevos.apellido = 'Escribe tu primer apellido'
-    if (!/^\S+@\S+\.\S+$/.test(correo.trim())) nuevos.correo = 'Escribe un correo válido'
-    if (registro ? new TextEncoder().encode(clave).length < 8 : !clave) {
-      nuevos.clave = registro ? 'La contraseña debe tener al menos 8 bytes' : 'Escribe tu contraseña'
+    if (correo.trim().length > 100 || !/^\S+@\S+\.\S+$/.test(correo.trim())) nuevos.correo = 'Escribe un correo válido'
+    if (registro && (Array.from(clave).length < 8 || new TextEncoder().encode(clave).length > 72)) {
+      nuevos.clave = 'Usa al menos 8 caracteres y hasta 72 bytes.'
+    } else if (!registro && !clave) {
+      nuevos.clave = 'Escribe tu contraseña'
     }
     setErrores(nuevos)
     if (Object.keys(nuevos).length) return
@@ -112,7 +118,7 @@ export function Login() {
             error={errores.clave}
             autoComplete={registro ? 'new-password' : 'current-password'}
             derecha={
-              <button type="button" aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVerClave((v) => !v)} style={{ all: 'unset', cursor: 'pointer', display: 'grid' }}>
+              <button type="button" className="login-ver-clave" aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVerClave((v) => !v)}>
                 <Icon name="eye" size="s" />
               </button>
             }
@@ -128,12 +134,12 @@ export function Login() {
           </div>}
 
           {errores.general && <p role="alert" style={{ color: 'var(--danger-text)' }}>{errores.general}</p>}
-          <Button variante="pri" block type="submit" cargando={acceso.isPending}>
+          <Button variante="pri" block type="submit" cargando={acceso.isPending} disabled={acceso.isPending}>
             {registro ? 'Crear cuenta' : 'Entrar'}
           </Button>
           <div className="row between sub">
-            <Button variante="ghost" sm style={{ paddingLeft: 0 }}>
-              ¿Olvidaste tu contraseña?
+            <Button variante="ghost" sm icon={oscuro ? 'sun' : 'moon'} aria-pressed={oscuro} onClick={alternar}>
+              Tema oscuro
             </Button>
             <Button variante="ghost" sm disabled={acceso.isPending} onClick={() => { setRegistro((v) => !v); setErrores({}) }}>
               {registro ? 'Ya tengo cuenta' : 'Crear cuenta'}
