@@ -1,4 +1,5 @@
-import { Navigate, RouterProvider, createBrowserRouter } from 'react-router'
+import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AppLayout } from './components/layout/AppLayout'
 import { Login } from './pages/auth/Login'
 import { Perfil } from './pages/comunes/Perfil'
@@ -27,11 +28,22 @@ import { Ajustes } from './pages/agencia/Ajustes'
 import { SesionProvider, useSesion } from './context/SesionContext'
 import { TemaProvider } from './context/TemaContext'
 import { ToastProvider } from './components/ui'
-import { INICIO_POR_ROL } from './config/navegacion'
+import { INICIO_POR_ROL, type Rol } from './config/navegacion'
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+})
 
 function Raiz() {
   const { sesion } = useSesion()
   return <Navigate to={sesion ? INICIO_POR_ROL[sesion.rol] : '/login'} replace />
+}
+
+function RequiereRol({ rol }: { rol: Rol }) {
+  const { sesion } = useSesion()
+  if (!sesion) return <Navigate to="/login" replace />
+  if (sesion.rol !== rol) return <Navigate to={INICIO_POR_ROL[sesion.rol]} replace />
+  return <Outlet />
 }
 
 /** Rutas por rol. */
@@ -44,6 +56,7 @@ const router = createBrowserRouter([
       { path: '/perfil', element: <Perfil /> },
       { path: '/_ui', element: <KitUI /> },
 
+      { element: <RequiereRol rol="familia" />, children: [
       { path: '/familia/inicio', element: <Inicio /> },
       { path: '/familia/nuevo-turno', element: <NuevoTurno /> },
       { path: '/familia/turnos', element: <Turnos /> },
@@ -52,14 +65,18 @@ const router = createBrowserRouter([
       { path: '/familia/cuidadores', element: <Cuidadores /> },
       { path: '/familia/cuidadores/:id', element: <PerfilCuidador /> },
       { path: '/familia/pagos', element: <Pagos /> },
+      ] },
 
+      { element: <RequiereRol rol="cuidador" />, children: [
       { path: '/cuidador/hoy', element: <Hoy /> },
       { path: '/cuidador/buscar', element: <Buscar /> },
       { path: '/cuidador/agenda', element: <Agenda /> },
       { path: '/cuidador/en-curso', element: <TurnoEnCurso /> },
       { path: '/cuidador/ganancias', element: <Ganancias /> },
       { path: '/cuidador/certificaciones', element: <Certificaciones /> },
+      ] },
 
+      { element: <RequiereRol rol="agencia" />, children: [
       { path: '/agencia/panel', element: <Panel /> },
       { path: '/agencia/pendientes', element: <Pendientes /> },
       { path: '/agencia/en-vivo', element: <EnVivo /> },
@@ -67,6 +84,7 @@ const router = createBrowserRouter([
       { path: '/agencia/libro-mayor', element: <LibroMayor /> },
       { path: '/agencia/colas', element: <Colas /> },
       { path: '/agencia/ajustes', element: <Ajustes /> },
+      ] },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
@@ -75,11 +93,13 @@ const router = createBrowserRouter([
 export default function App() {
   return (
     <TemaProvider>
-      <SesionProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </SesionProvider>
+      <QueryClientProvider client={queryClient}>
+        <SesionProvider>
+          <ToastProvider>
+            <RouterProvider router={router} />
+          </ToastProvider>
+        </SesionProvider>
+      </QueryClientProvider>
     </TemaProvider>
   )
 }
