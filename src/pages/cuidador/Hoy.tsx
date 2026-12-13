@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
 import { Button, Card, Estado, IGrid, IconCard, Icon, Meta, PageHeader, Section, StateBadge, Stats, Tile, Flag } from '../../components/ui'
 import { listarAsignados } from '../../servicios/cuidador'
-import { useAsync } from '../../lib/useAsync'
 import { dinero } from '../../lib/pagos'
 import { TAREAS } from '../../mocks/turnos'
 import { useSesion } from '../../context/SesionContext'
@@ -12,9 +12,11 @@ export function Hoy() {
   const navegar = useNavigate()
   const toast = useToast()
   const { sesion } = useSesion()
-  const asignados = useAsync(listarAsignados)
-  if (asignados.cargando) return <Estado tipo="cargando" />
-  const proximos = (asignados.datos ?? []).filter((a) => !a.soltado)
+  const asignados = useQuery({ queryKey: ['agenda-cuidador', sesion?.usuario.id], queryFn: listarAsignados })
+  if (asignados.isPending) return <Estado tipo="cargando" />
+  if (asignados.error) return <Estado tipo="error" detalle={asignados.error.message} accion={<Button onClick={() => void asignados.refetch()}>Reintentar</Button>} />
+  const proximos = (asignados.data ?? []).filter(a => ['CLAIMED', 'IN_PROGRESS'].includes(a.estado))
+  const proximo = proximos.find(a => !a.ejemplo)
 
   return (
     <>
@@ -25,27 +27,27 @@ export function Hoy() {
           <div className="row">
             <span className="ti ok"><Icon name="heart" size="xl" /></span>
             <div>
-              <b style={{ fontSize: '1.3rem' }}>Sra. Davis</b>
-              <div className="meta"><Meta icon="clock">09:00–13:00</Meta><Meta icon="pin">2 km</Meta></div>
+              <b style={{ fontSize: '1.3rem' }}>{proximo?.paciente ?? 'Sra. Davis'}</b>
+              <div className="meta"><Meta icon="clock">{proximo?.horario ?? '09:00–13:00 · Ejemplo'}</Meta></div>
             </div>
           </div>
-          <Flag tone="ok" icon="clock">en 12 min</Flag>
+          {proximo ? <StateBadge estado={proximo.estado} /> : <Flag tone="ok" icon="clock">Ejemplo</Flag>}
         </div>
-        <div style={{ margin: '22px 0' }}>
+        {!proximo && <div style={{ margin: '22px 0' }}>
           <Stats>
             {Object.entries(TAREAS).map(([k, [icono, etiqueta]]) => (
               <Tile key={k} icon={icono} value={k === 'pill' ? '12:30' : etiqueta} label={k === 'pill' ? 'medicina' : 'tarea'} tone={k === 'pill' ? 'warn' : 'ok'} />
             ))}
           </Stats>
-        </div>
+        </div>}
         <div className="row between">
-          <div>
+          {!proximo && <div>
             <div className="sub">Recibes</div>
             <b style={{ fontSize: '1.6rem' }}>{dinero(630)}</b>
-          </div>
+          </div>}
           <div className="row">
-            <Button icon="pin" onClick={() => toast('Abriendo mapa', 'pin')}>Ruta</Button>
-            <Button variante="pri" icon="check" onClick={() => navegar('/cuidador/en-curso')}>Llegué</Button>
+            {!proximo && <Button icon="pin" onClick={() => toast('Ruta de ejemplo', 'pin')}>Ruta</Button>}
+            <Button variante="pri" icon="check" onClick={() => navegar(proximo ? `/cuidador/en-curso?turno=${proximo.id}` : '/cuidador/en-curso')}>Abrir turno</Button>
           </div>
         </div>
       </Card>
@@ -73,7 +75,7 @@ export function Hoy() {
         {proximos.length === 0 ? <Estado tipo="vacio" titulo="Sin turnos próximos" detalle="Busca turnos disponibles cerca de ti." accion={<Button sm icon="search" onClick={() => navegar('/cuidador/buscar')}>Buscar turnos</Button>} /> : (
           <IGrid min={300}>
             {proximos.map((a) => (
-              <IconCard key={a.id} icon={a.icono} title={a.paciente} sub={`${a.diaSemana} ${a.dia} · ${a.horario.split('–')[0]}`} onClick={() => navegar('/cuidador/agenda')} right={<StateBadge estado="CLAIMED" />} />
+              <IconCard key={a.id} icon={a.icono} title={a.paciente} sub={`${a.diaSemana} ${a.dia} · ${a.horario.split('–')[0]}`} onClick={() => navegar(a.ejemplo ? '/cuidador/agenda' : `/cuidador/en-curso?turno=${a.id}`)} right={<StateBadge estado={a.estado} />} />
             ))}
           </IGrid>
         )}
