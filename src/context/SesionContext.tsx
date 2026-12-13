@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { autenticar } from '../servicios/acceso'
-import { datosUsuario, escucharSesion, fijarSesion, obtenerSesion, ROLES_API } from '../servicios/sesion'
+import { datosUsuario, escucharSesion, fijarSesion, obtenerSesion, ROLES_API, sincronizarSesion } from '../servicios/sesion'
 
 export function useSesion() {
   const sesion = useSyncExternalStore(escucharSesion, obtenerSesion)
@@ -26,12 +26,22 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const { sesion } = useSesion()
 
-  useEffect(() => escucharSesion(() => {
-    if (!obtenerSesion()) {
-      void queryClient.cancelQueries()
-      queryClient.clear()
+  useEffect(() => {
+    const detenerSincronizacion = sincronizarSesion()
+    let anterior = obtenerSesion()?.token
+    const dejarDeEscuchar = escucharSesion(() => {
+      const actual = obtenerSesion()?.token
+      if (anterior && actual !== anterior) {
+        void queryClient.cancelQueries()
+        queryClient.clear()
+      }
+      anterior = actual
+    })
+    return () => {
+      dejarDeEscuchar()
+      detenerSincronizacion()
     }
-  }), [queryClient])
+  }, [queryClient])
 
   useEffect(() => {
     if (!sesion) return

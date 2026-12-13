@@ -1,12 +1,18 @@
 import { API_BASE_URL } from '../config/api'
 import { ErrorApi } from '../lib/errores'
-import { fijarSesion, obtenerSesion } from './sesion'
+import { fijarSesion, obtenerSesion, type Sesion } from './sesion'
 
 type Opciones = {
   method?: 'GET' | 'POST' | 'PUT'
   body?: unknown
   publico?: boolean
   signal?: AbortSignal
+}
+
+export function exigirSesionVigente(sesion: Sesion | null) {
+  if (!sesion || sesion !== obtenerSesion()) {
+    throw new ErrorApi(401, 'La sesión cambió. Vuelve a iniciar la acción.')
+  }
 }
 
 export async function api<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
@@ -28,6 +34,7 @@ export async function api<T>(ruta: string, opciones: Opciones = {}): Promise<T> 
     throw new ErrorApi(0, 'No se pudo conectar con CareLog. Intenta de nuevo.')
   })
   const datos: unknown = await respuesta.json().catch(() => undefined)
+  if (sesion) exigirSesionVigente(sesion)
   if (!respuesta.ok) {
     if (respuesta.status === 401 && sesion && obtenerSesion()?.token === sesion.token) fijarSesion(null)
     const mensaje = (datos as { message?: string | string[] } | undefined)?.message

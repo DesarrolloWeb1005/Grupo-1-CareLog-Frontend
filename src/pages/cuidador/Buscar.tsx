@@ -12,6 +12,7 @@ import { distanciaMetros } from '../../lib/geo'
 import { ubicacionActual } from '../../lib/ubicacion'
 import { esIdTurno } from '../../servicios/turnosCuidador'
 import { useSesion } from '../../context/SesionContext'
+import { exigirSesionVigente } from '../../servicios/api'
 
 /** Buscar turnos: mapa + detalle + lista. Steve (S3): `POST /shifts/claim` con lat, lng y la clave de idempotencia. */
 export function Buscar() {
@@ -25,7 +26,11 @@ export function Buscar() {
   const [distancia, setDistancia] = useState(true)
   const [soloNoche, setSoloNoche] = useState(false)
   const reclamar = useMutation({
-    mutationFn: async (id: string) => reclamarTurno(id, await ubicacionActual()),
+    mutationFn: async (id: string) => {
+      const ubicacion = await ubicacionActual()
+      exigirSesionVigente(sesion)
+      return reclamarTurno(id, ubicacion)
+    },
     onSuccess: () => {
       void cliente.invalidateQueries({ queryKey: ['agenda-cuidador', sesion?.usuario.id] })
       toast('Turno asignado')
