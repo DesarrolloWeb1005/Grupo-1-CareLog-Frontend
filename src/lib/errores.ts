@@ -1,9 +1,12 @@
-/** Error del API con su código HTTP. Steve (S1): el cliente HTTP lanza este error. */
+/** Error del API con su código HTTP y los detalles de validación. */
 export class ErrorApi extends Error {
   status: number
-  constructor(status: number, mensaje: string) {
+  readonly detalles: string[]
+
+  constructor(status: number, mensaje: string, detalles: string[] = []) {
     super(mensaje)
     this.status = status
+    this.detalles = detalles
   }
 }
 

@@ -17,7 +17,6 @@ export function AppLayout() {
     return () => document.body.classList.remove('expanded')
   }, [expandido])
 
-  // Steve (S1): este guard pasa a validar el token del API y el rol de la ruta.
   if (!sesion) return <Navigate to="/login" replace />
 
   const alternarDock = (v?: boolean) => setExpandido((e) => (v === undefined ? !e : v))

@@ -1,38 +1,56 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate } from 'react-router'
+import { useMutation } from '@tanstack/react-query'
 import { Button, Icon, Input, IconDefs } from '../../components/ui'
 import { INICIO_POR_ROL, ROLES, type Rol } from '../../config/navegacion'
 import { useSesion } from '../../context/SesionContext'
+import { registrar } from '../../servicios/acceso'
+import { ErrorApi } from '../../lib/errores'
 
-type Errores = Partial<Record<'nombre' | 'correo' | 'clave', string>>
+type Errores = Partial<Record<'nombre' | 'apellido' | 'correo' | 'clave' | 'general', string>>
 
-/**
- * Login y registro (plantilla `S.login`). Sesión simulada:
- * Steve (S1) conecta `POST /auth/login` y `POST /auth/register` (409 = correo duplicado).
- */
 export function Login() {
   const { sesion, iniciarSesion } = useSesion()
-  const navegar = useNavigate()
-  const [rol, setRol] = useState<Rol>('familia')
+  const [rol, setRol] = useState<Exclude<Rol, 'agencia'>>('familia')
   const [registro, setRegistro] = useState(false)
   const [verClave, setVerClave] = useState(false)
   const [nombre, setNombre] = useState('')
+  const [apellido, setApellido] = useState('')
   const [correo, setCorreo] = useState('')
   const [clave, setClave] = useState('')
   const [errores, setErrores] = useState<Errores>({})
+  const acceso = useMutation({
+    mutationFn: async () => {
+      if (registro) {
+        await registrar({
+          CORREO: correo.trim(), password: clave, ROL: rol === 'familia' ? 'CLIENTE' : 'CUIDADOR',
+          PRIMER_NOMBRE: nombre.trim(), PRIMER_APELLIDO: apellido.trim(),
+        })
+      }
+      await iniciarSesion(correo.trim(), clave)
+    },
+    onError: (error) => {
+      const status = error instanceof ErrorApi ? error.status : undefined
+      if (status === 409) setErrores({ correo: 'El correo ya está registrado.' })
+      else setErrores({ general: error.message })
+    },
+  })
 
   if (sesion) return <Navigate to={INICIO_POR_ROL[sesion.rol]} replace />
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     const nuevos: Errores = {}
-    if (registro && nombre.trim().length < 2) nuevos.nombre = 'Escribe tu nombre completo'
-    if (!/^\S+@\S+\.\S+$/.test(correo)) nuevos.correo = 'Escribe un correo válido'
-    if (clave.length < 8) nuevos.clave = 'La contraseña debe tener al menos 8 caracteres'
+    if (acceso.isPending) return
+    if (registro && !nombre.trim()) nuevos.nombre = 'Escribe tu primer nombre'
+    if (registro && !apellido.trim()) nuevos.apellido = 'Escribe tu primer apellido'
+    if (!/^\S+@\S+\.\S+$/.test(correo.trim())) nuevos.correo = 'Escribe un correo válido'
+    if (registro ? new TextEncoder().encode(clave).length < 8 : !clave) {
+      nuevos.clave = registro ? 'La contraseña debe tener al menos 8 bytes' : 'Escribe tu contraseña'
+    }
     setErrores(nuevos)
     if (Object.keys(nuevos).length) return
-    iniciarSesion(rol)
-    navegar(INICIO_POR_ROL[rol])
+    acceso.mutate()
   }
 
   return (
@@ -78,7 +96,10 @@ export function Login() {
           </h1>
 
           {registro && (
-            <Input icon="user" etiqueta="Nombre completo" placeholder="Nombre completo" value={nombre} onChange={(e) => setNombre(e.target.value)} error={errores.nombre} />
+            <>
+              <Input icon="user" etiqueta="Primer nombre" placeholder="Primer nombre" maxLength={30} value={nombre} onChange={(e) => setNombre(e.target.value)} error={errores.nombre} />
+              <Input icon="user" etiqueta="Primer apellido" placeholder="Primer apellido" maxLength={30} value={apellido} onChange={(e) => setApellido(e.target.value)} error={errores.apellido} />
+            </>
           )}
           <Input icon="mail" etiqueta="Correo" type="email" placeholder="correo@ejemplo.com" value={correo} onChange={(e) => setCorreo(e.target.value)} error={errores.correo} autoComplete="email" />
           <Input
@@ -97,23 +118,24 @@ export function Login() {
             }
           />
 
-          <div className="g g3" style={{ gap: 10, marginTop: 6 }} role="group" aria-label="Perfil">
-            {(Object.keys(ROLES) as Rol[]).map((r) => (
+          {registro && <div className="row" style={{ gap: 10, marginTop: 6 }} role="group" aria-label="Perfil">
+            {(['familia', 'cuidador'] as const).map((r) => (
               <button key={r} type="button" className="rolepick" aria-pressed={rol === r} onClick={() => setRol(r)}>
                 <Icon name={ROLES[r].icono} size="xl" />
                 {ROLES[r].etiqueta}
               </button>
             ))}
-          </div>
+          </div>}
 
-          <Button variante="pri" block type="submit">
+          {errores.general && <p role="alert" style={{ color: 'var(--danger-text)' }}>{errores.general}</p>}
+          <Button variante="pri" block type="submit" cargando={acceso.isPending}>
             {registro ? 'Crear cuenta' : 'Entrar'}
           </Button>
           <div className="row between sub">
             <Button variante="ghost" sm style={{ paddingLeft: 0 }}>
               ¿Olvidaste tu contraseña?
             </Button>
-            <Button variante="ghost" sm onClick={() => { setRegistro((v) => !v); setErrores({}) }}>
+            <Button variante="ghost" sm disabled={acceso.isPending} onClick={() => { setRegistro((v) => !v); setErrores({}) }}>
               {registro ? 'Ya tengo cuenta' : 'Crear cuenta'}
             </Button>
           </div>
