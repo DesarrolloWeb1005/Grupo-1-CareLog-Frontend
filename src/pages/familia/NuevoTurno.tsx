@@ -22,6 +22,7 @@ import { crearTurno, explicarConflictoTurno, publicarTurno, type CertificacionAp
 import { api } from "../../servicios/api";
 import { ErrorApi } from "../../lib/errores";
 import { useFamiliaQuery } from "./useFamiliaQuery";
+import { AvisoMetodoPago } from "./AvisoMetodoPago";
 import { calcularPago, dinero } from "../../lib/pagos";
 import { horarioHonduras, hoyHonduras } from "../../lib/fechaTurno";
 import {
@@ -206,12 +207,12 @@ export function NuevoTurno() {
     [fechaFutura, "cal"],
     [hayCert, "award"],
     [hayTarea, "list"],
-    [true, "wallet"],
   ];
 
   return (
     <>
       <PageHeader title="Nuevo turno" />
+      <AvisoMetodoPago />
       {perfil.cargando && <p role="status">Cargando datos del perfil…</p>}
       {perfil.error && <p role="alert">{perfil.error} <Button sm onClick={perfil.recargar}>Reintentar</Button></p>}
       {!perfil.cargando && !perfil.error && !perfil.datos && (
@@ -306,10 +307,7 @@ export function NuevoTurno() {
 
           {horario && (
             <p className="sub" style={{ marginTop: 12 }}>
-              Inicio: {hora} · Fin: {horario.horaFin}
-              <span style={{ display: "block" }}>
-                UTC: {horario.inicioISO} → {horario.finISO}
-              </span>
+              Inicio {hora} · Fin {horario.horaFin}{horario.horaFin < hora ? " del día siguiente" : ""}
             </p>
           )}
 
@@ -480,6 +478,7 @@ export function NuevoTurno() {
             <div className="sub">Se retiene al asignarse</div>
 
             <b style={{ fontSize: "1.5rem" }}>{dinero(pago.bruto)}</b>
+            <div className="sub">Neto para el cuidador {dinero(pago.neto)} después del 10 % de comisión</div>
           </div>
         </div>
         <div className="row sub" style={{ gap: 14 }}>
