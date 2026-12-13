@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
 import { Bar, Button, Card, Estado, Flag, Icon, Note, PageHeader } from '../../components/ui'
 import { QRCodeSVG } from 'qrcode.react'
-import { generarQr, obtenerTurno } from '../../servicios/turnos'
-import { useAsync } from '../../lib/useAsync'
+import { esEjemplo, explicarConflictoTurno, generarQr, obtenerTurno } from '../../servicios/turnos'
+import { useFamiliaQuery } from './useFamiliaQuery'
 
 const VIGENCIA = 300
 
@@ -11,36 +12,33 @@ const VIGENCIA = 300
 export function QrTurno() {
   const { id = '' } = useParams()
   const navegar = useNavigate()
-  const turno = useAsync(() => obtenerTurno(id), [id])
-  const [token, setToken] = useState<string | null>(null)
-  const [restante, setRestante] = useState(0)
-  const [generando, setGenerando] = useState(false)
-
-  const tipo = turno.datos?.estado === 'CLAIMED' ? 'entrada' : turno.datos?.estado === 'IN_PROGRESS' ? 'salida' : null
-
-  const generar = useCallback(async () => {
-    if (!tipo) return
-    setGenerando(true)
-    const r = await generarQr(id, tipo)
-    setToken(r.token)
-    setRestante(r.expiraEn)
-    setGenerando(false)
-  }, [id, tipo])
-
-  useEffect(() => {
-    if (tipo) void generar()
-  }, [tipo, generar])
+  const cliente = useQueryClient()
+  const turno = useFamiliaQuery('turno', () => obtenerTurno(id), [id])
+  const [seleccion, setSeleccion] = useState<'entrada' | 'salida' | null>(null)
+  const tipo = seleccion ?? (turno.datos?.estado === 'IN_PROGRESS' ? 'salida' : 'entrada')
+  const [ahora, setAhora] = useState(Date.now)
+  const qr = useMutation({
+    mutationFn: (tipo: 'entrada' | 'salida') => generarQr(id, tipo),
+    onSuccess: () => {
+      setAhora(Date.now())
+      void cliente.invalidateQueries({ queryKey: ['familia'] })
+    },
+  })
+  const token = qr.isSuccess ? qr.data.token : null
+  const restante = qr.data ? Math.max(0, Math.ceil((qr.data.vence - ahora) / 1000)) : 0
+  const generando = qr.isPending
 
   useEffect(() => {
     if (!token || restante <= 0) return
-    const t = window.setTimeout(() => setRestante((s) => s - 1), 1000)
+    const t = window.setTimeout(() => setAhora(Date.now()), 1000)
     return () => window.clearTimeout(t)
   }, [token, restante])
 
   const volver = () => navegar(`/familia/turnos/${id}`)
   if (turno.cargando) return <Estado tipo="cargando" />
   if (turno.error || !turno.datos) return <Estado tipo="error" detalle={turno.error ?? undefined} accion={<Button sm onClick={volver}>Volver</Button>} />
-  if (!tipo) return <Estado tipo="vacio" titulo="Este turno no necesita QR ahora" detalle="El QR de entrada se genera con el turno asignado y el de salida con el turno en curso." accion={<Button sm onClick={volver}>Volver al turno</Button>} />
+  if (esEjemplo(id) || !['PUBLISHED', 'CLAIMED', 'IN_PROGRESS'].includes(turno.datos.estado))
+    return <Estado tipo="vacio" titulo="El QR requiere un turno asignado o en curso" accion={<Button sm onClick={volver}>Volver al turno</Button>} />
 
   const expirado = restante <= 0 && !!token
   const mm = String(Math.floor(restante / 60)).padStart(2, '0')
@@ -50,6 +48,14 @@ export function QrTurno() {
     <>
       <PageHeader title={<><button type="button" className="ib" aria-label="Atrás" onClick={volver}><Icon name="back" /></button>{`QR de ${tipo}`}</>} />
       <Card hi style={{ textAlign: 'center', display: 'grid', gap: 16, justifyItems: 'center', padding: 32 }}>
+        <div className="row">
+          {(['entrada', 'salida'] as const).map(opcion => (
+            <Button key={opcion} disabled={generando} aria-pressed={tipo === opcion} onClick={() => {
+              setSeleccion(opcion)
+              qr.reset()
+            }}>{opcion === 'entrada' ? 'Entrada' : 'Salida'}</Button>
+          ))}
+        </div>
         <Flag tone="ok" icon="qr">{tipo === 'entrada' ? 'Check-in' : 'Check-out'} · {id}</Flag>
         {expirado || !token ? (
           <div style={{ width: 240, height: 240, display: 'grid', placeItems: 'center', background: 'var(--sunken)', borderRadius: 12 }}>
@@ -66,10 +72,13 @@ export function QrTurno() {
           </div>}
         <div style={{ width: 240 }}>
           <Bar value={(restante / VIGENCIA) * 100} color={restante < 60 ? 'var(--danger)' : 'var(--acc)'} />
-          <div className="mono" style={{ marginTop: 6 }} aria-live="off">{expirado ? 'Expirado' : `Vence en ${mm}:${ss}`}</div>
+          <div className="mono" style={{ marginTop: 6 }} aria-live="off">{expirado ? 'Expirado' : token ? `Vence en ${mm}:${ss}` : ''}</div>
         </div>
         {expirado && <Note tone="warn" icon="clock">El QR expiró. Genera uno nuevo para que el cuidador pueda escanearlo.</Note>}
-        <Button variante="pri" icon="refresh" cargando={generando} onClick={generar}>Generar nuevo</Button>
+        {qr.isError && <p role="alert">{explicarConflictoTurno(qr.error)}</p>}
+        <Button variante="pri" icon="refresh" cargando={generando} disabled={generando} onClick={() => qr.mutate(tipo)}>
+          {token ? 'Generar nuevo' : 'Generar QR'}
+        </Button>
         <p className="sub" style={{ maxWidth: 360 }}>Muestra este código al cuidador. Solo funciona una vez y estando a menos de 100 m del domicilio.</p>
       </Card>
     </>

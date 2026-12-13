@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DayPicker } from "react-day-picker";
 import { es } from "react-day-picker/locale";
 import { useLocation, useNavigate } from "react-router";
@@ -17,12 +18,14 @@ import {
   useToast,
 } from "../../components/ui";
 import { Categorias } from "./componentes";
-import { crearTurno, publicarTurno } from "../../servicios/turnos";
+import { crearTurno, explicarConflictoTurno, publicarTurno, type CertificacionApi, type PerfilFamiliaApi } from "../../servicios/turnos";
+import { api } from "../../servicios/api";
+import { ErrorApi } from "../../lib/errores";
+import { useFamiliaQuery } from "./useFamiliaQuery";
 import { calcularPago, dinero } from "../../lib/pagos";
 import { horarioHonduras, hoyHonduras } from "../../lib/fechaTurno";
 import {
   CATEGORIAS,
-  CERTIFICACIONES,
   TARIFA_POR_TIPO,
   TAREAS,
   type TareaTurno,
@@ -53,13 +56,20 @@ export function NuevoTurno() {
   const [hora, setHora] = useState("09:00");
   const [horas, setHoras] = useState(4);
   const [tareas, setTareas] = useState<TareaTurno[]>(TAREAS_INICIALES);
-  const [certs, setCerts] = useState<Record<string, boolean>>({
-    "RCP / BLS": true,
-    Medicamentos: true,
-    Traslado: false,
-  });
+  const [certs, setCerts] = useState<Record<string, boolean>>({});
+  const [requiereElevacion, setRequiereElevacion] = useState(false);
   const [bono, setBono] = useState(0);
-  const [ocupado, setOcupado] = useState(false);
+  const cliente = useQueryClient();
+  const alta = useMutation({ mutationFn: crearTurno });
+  const publicarGuardado = useMutation({ mutationFn: publicarTurno });
+  const ocupado = alta.isPending || publicarGuardado.isPending;
+  const catalogo = useFamiliaQuery("certificaciones", signal => api<CertificacionApi[]>("/certifications", { signal }));
+  const perfil = useFamiliaQuery("ubicacion", signal =>
+    api<PerfilFamiliaApi>("/profiles/me", { signal }).catch(error => {
+      if (error instanceof ErrorApi && error.status === 404) return null;
+      throw error;
+    }),
+  );
   const [modalTarea, setModalTarea] = useState(false);
   const [descripcionTarea, setDescripcionTarea] = useState("");
   const [obligatoria, setObligatoria] = useState(true);
@@ -77,10 +87,10 @@ export function NuevoTurno() {
     month: "long",
     year: "numeric",
   });
-  const certsSeleccionadas = CERTIFICACIONES.filter((c) => certs[c]);
+  const certsSeleccionadas = (catalogo.datos ?? []).filter(c => certs[c.ID_CERTIFICACION]);
   const hayTarea = tareas.length > 0;
   const hayCert = certsSeleccionadas.length > 0;
-  const puedePublicar = hayTarea && hayCert && fechaFutura && !ocupado;
+  const puedePublicar = hayTarea && fechaFutura && Boolean(perfil.datos) && !ocupado;
   const pago = calcularPago({
     tarifa: TARIFA_POR_TIPO[tipo],
     horas,
@@ -121,11 +131,11 @@ export function NuevoTurno() {
     setModalTarea(false);
   };
 
-  // Datos listos para el servicio simulado y la futura API
   const datos = () => {
     if (!horario) {
       throw new Error("Elegí una hora válida");
     }
+    if (!perfil.datos) throw new Error("Completa tu perfil de familia antes de guardar el turno.");
 
     return {
       tipo,
@@ -153,6 +163,8 @@ export function NuevoTurno() {
       finISO: horario.finISO,
       tareas: tareas.map((t) => ({ ...t })),
       certificaciones: [...certsSeleccionadas],
+      perfil: perfil.datos,
+      requiereElevacion,
     };
   };
 
@@ -163,17 +175,17 @@ export function NuevoTurno() {
       return;
     }
 
-    if (publicar && (!hayTarea || !hayCert)) {
-      toast("Elegí al menos una tarea y una certificación", "alert");
+    if (publicar && !hayTarea) {
+      toast("Elegí al menos una tarea", "alert");
       return;
     }
 
-    setOcupado(true);
+    let borrador: string | undefined;
     try {
-      const turno = await crearTurno(datos());
-
+      const turno = await alta.mutateAsync(datos());
+      borrador = turno.id;
       if (publicar) {
-        await publicarTurno(turno.id);
+        await publicarGuardado.mutateAsync(turno.id);
       }
 
       toast(
@@ -183,12 +195,10 @@ export function NuevoTurno() {
 
       navegar("/familia/turnos");
     } catch (error) {
-      toast(
-        error instanceof Error ? error.message : "No se pudo guardar el turno",
-        "alert",
-      );
+      if (borrador) navegar(`/familia/turnos/${borrador}`);
+      toast(explicarConflictoTurno(error), "alert");
     } finally {
-      setOcupado(false);
+      void cliente.invalidateQueries({ queryKey: ["familia"] });
     }
   };
 
@@ -202,6 +212,12 @@ export function NuevoTurno() {
   return (
     <>
       <PageHeader title="Nuevo turno" />
+      {perfil.cargando && <p role="status">Cargando datos del perfil…</p>}
+      {perfil.error && <p role="alert">{perfil.error} <Button sm onClick={perfil.recargar}>Reintentar</Button></p>}
+      {!perfil.cargando && !perfil.error && !perfil.datos && (
+        <Note tone="warn" icon="pin">Completa tu perfil para establecer la ubicación del turno. <Button sm onClick={() => navegar("/perfil")}>Abrir mi perfil</Button></Note>
+      )}
+      {perfil.datos && <p className="sub">Ubicación del perfil · {perfil.datos.DIRECCION}</p>}
       <Card className="step">
         <div className="stepn">1</div>
 
@@ -381,24 +397,31 @@ export function NuevoTurno() {
 
           <div className="split" style={{ marginTop: 20 }}>
             <div>
-              <Label icon="award">Certificaciones</Label>
+              <Label icon="award">Certificaciones requeridas</Label>
+              {catalogo.cargando && <p role="status">Cargando catálogo…</p>}
+              {catalogo.error && <p role="alert">{catalogo.error} <Button sm onClick={catalogo.recargar}>Reintentar</Button></p>}
+              {catalogo.datos?.length === 0 && <p className="sub">El catálogo está vacío.</p>}
               <div className="chips">
-                {CERTIFICACIONES.map((c) => (
+                {catalogo.datos?.map((c) => (
                   <Chip
-                    key={c}
-                    activo={Boolean(certs[c])}
-                    icon={certs[c] ? "check" : undefined}
+                    key={c.ID_CERTIFICACION}
+                    activo={Boolean(certs[c.ID_CERTIFICACION])}
+                    icon={certs[c.ID_CERTIFICACION] ? "check" : undefined}
                     onClick={() =>
                       setCerts((actuales) => ({
                         ...actuales,
-                        [c]: !actuales[c],
+                        [c.ID_CERTIFICACION]: !actuales[c.ID_CERTIFICACION],
                       }))
                     }
                   >
-                    {c}
+                    {c.NOMBRE}
                   </Chip>
                 ))}
               </div>
+              <label>
+                <input type="checkbox" checked={requiereElevacion} onChange={e => setRequiereElevacion(e.target.checked)} />
+                Requiere elevar o trasladar a la persona
+              </label>
             </div>
             <div>
               <Label icon="bolt">Urgencia</Label>
@@ -430,7 +453,7 @@ export function NuevoTurno() {
         </div>
 
         <div className="sub">
-          Certificaciones: {certsSeleccionadas.join(", ") || "Ninguna"}
+          Certificaciones: {certsSeleccionadas.map(c => c.NOMBRE).join(", ") || "Ninguna"}
         </div>
 
         <div style={{ marginTop: 10 }}>
@@ -445,7 +468,6 @@ export function NuevoTurno() {
           ))}
         </ul>
         {!hayTarea && <p className="sub">Agregá al menos una tarea.</p>}
-        {!hayCert && <p className="sub">Elegí al menos una certificación.</p>}
       </Card>
 
       <div className="sumbar">
@@ -479,7 +501,7 @@ export function NuevoTurno() {
         <div className="row">
           <Button
             variante="ghost"
-            disabled={ocupado || !fechaFutura}
+            disabled={ocupado || !fechaFutura || !perfil.datos}
             onClick={() => void ejecutar(false)}
           >
             Guardar

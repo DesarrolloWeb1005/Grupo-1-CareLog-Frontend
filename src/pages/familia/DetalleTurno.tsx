@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
 import {
   Avatar, Button, Card, Chip, Estado, Flag, IGrid, IconCard, Icon, Meta, Modal, Note, PageHeader, Section,
   StateBadge, Stats, Steps, Textarea, Tile, useToast,
 } from '../../components/ui'
-import { abrirDisputa, cancelarTurno, obtenerCuidador, obtenerTurno, publicarTurno } from '../../servicios/turnos'
-import { useAsync } from '../../lib/useAsync'
+import { abrirDisputa, cancelarTurno, esEjemplo, explicarConflictoTurno, obtenerCuidador, obtenerTurno, publicarTurno } from '../../servicios/turnos'
+import { useFamiliaQuery } from './useFamiliaQuery'
 import { esCancelado, FLUJO } from '../../lib/estados'
 import { calcularPago, calcularPenalizacion, dinero } from '../../lib/pagos'
 import { HORAS_ESTADO, TAREAS } from '../../mocks/turnos'
@@ -17,14 +18,17 @@ export function DetalleTurno() {
   const { id = '' } = useParams()
   const navegar = useNavigate()
   const toast = useToast()
-  const turno = useAsync(() => obtenerTurno(id), [id])
-  const cuidador = useAsync(async () => (turno.datos?.cuidadorId ? obtenerCuidador(turno.datos.cuidadorId) : null), [turno.datos?.cuidadorId])
+  const cliente = useQueryClient()
+  const turno = useFamiliaQuery('turno', () => obtenerTurno(id), [id])
+  const idCuidador = turno.datos?.cuidadorId
+  const cuidador = useFamiliaQuery('cuidador', async () => idCuidador ? obtenerCuidador(idCuidador) : null, [idCuidador])
 
   const [modal, setModal] = useState<'cancelar' | 'disputa' | null>(null)
   const [motivo, setMotivo] = useState('')
   const [motivoDisputa, setMotivoDisputa] = useState(MOTIVOS_DISPUTA[0])
   const [detalle, setDetalle] = useState('')
-  const [ocupado, setOcupado] = useState(false)
+  const accion = useMutation({ mutationFn: (ejecutar: () => Promise<unknown>) => ejecutar() })
+  const ocupado = accion.isPending
 
   if (turno.cargando) return <Estado tipo="cargando" />
   if (turno.error || !turno.datos)
@@ -34,34 +38,38 @@ export function DetalleTurno() {
   const c = cuidador.datos
   const pago = calcularPago(t)
   const penalizacion = calcularPenalizacion(pago.bruto)
+  const ejemplo = esEjemplo(t.id)
   const idx = FLUJO.indexOf(t.estado as (typeof FLUJO)[number])
   const cancelado = esCancelado(t.estado)
-  const penaliza = t.estado === 'CLAIMED'
+  const penaliza = t.estado === 'CLAIMED' || (t.estado === 'PUBLISHED' && Boolean(t.inicioISO)
+    && Date.parse(t.inicioISO!) - Date.now() <= 24 * 60 * 60 * 1000)
 
   const ejecutar = async (accion: () => Promise<unknown>, mensaje: string, icono: string) => {
-    setOcupado(true)
     try {
-      await accion()
+      await mutar(accion)
       toast(mensaje, icono)
       setModal(null)
       turno.recargar()
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'No se pudo completar la acción', 'alert')
+      toast(explicarConflictoTurno(e), 'alert')
     } finally {
-      setOcupado(false)
+      void cliente.invalidateQueries({ queryKey: ['familia'] })
     }
   }
 
-  const acciones = (
+  const mutar = accion.mutateAsync
+  const acciones = ejemplo ? <Note>Turno de ejemplo</Note> : (
     <>
       {t.estado === 'DRAFT' && <Button variante="pri" icon="send" cargando={ocupado} onClick={() => ejecutar(() => publicarTurno(t.id), 'Turno publicado', 'send')}>Publicar</Button>}
-      {t.estado === 'PUBLISHED' && <><Button variante="danger" icon="x" onClick={() => setModal('cancelar')}>Cancelar · sin cargo</Button><span className="sub">más de 24 h antes</span></>}
-      {t.estado === 'CLAIMED' && <>
-        <Button icon="qr" onClick={() => navegar(`/familia/turnos/${t.id}/qr`)}>QR de entrada</Button>
-        <Button variante="danger" icon="x" onClick={() => setModal('cancelar')}>Cancelar · {dinero(penalizacion)}</Button>
-      </>}
-      {t.estado === 'IN_PROGRESS' && <Button icon="qr" onClick={() => navegar(`/familia/turnos/${t.id}/qr`)}>QR de salida</Button>}
-      {t.estado === 'COMPLETED' && <Button icon="scale" onClick={() => setModal('disputa')}>Disputar</Button>}
+      {['DRAFT', 'PUBLISHED', 'CLAIMED'].includes(t.estado) && (
+        <Button variante="danger" icon="x" onClick={() => setModal('cancelar')}>Cancelar</Button>
+      )}
+      {['PUBLISHED', 'CLAIMED', 'IN_PROGRESS'].includes(t.estado) && (
+        <Button icon="qr" onClick={() => navegar(`/familia/turnos/${t.id}/qr`)}>Generar QR</Button>
+      )}
+      {['PUBLISHED', 'CLAIMED', 'IN_PROGRESS', 'COMPLETED'].includes(t.estado) && (
+        <Button icon="scale" onClick={() => setModal('disputa')}>Disputar</Button>
+      )}
     </>
   )
 
@@ -77,11 +85,11 @@ export function DetalleTurno() {
           <div className="meta" style={{ gap: '10px 18px', margin: 0 }}>
             <Meta icon="cal">{t.diaSemana} {t.dia} {t.mes}</Meta>
             <Meta icon="clock">{t.inicio}–{t.fin}</Meta>
-            <Meta icon="pin">Calle Robles 214</Meta>
+            <Meta icon="pin">{t.direccion ?? 'Ubicación de ejemplo'}</Meta>
           </div>
           <StateBadge estado={t.estado} />
         </div>
-        <Steps estado={t.estado} horas={HORAS_ESTADO} />
+        <Steps estado={t.estado} horas={ejemplo ? HORAS_ESTADO : undefined} />
       </Card>
 
       {t.tareas && t.tareas.length > 0 && (
@@ -99,11 +107,11 @@ export function DetalleTurno() {
         </Card>
       )}
       {t.auditoria && <div style={{ marginTop: 16 }}><Note tone="warn" icon="pill">Falta registrar la medicina. Pago en revisión.</Note></div>}
-      {t.estado === 'COMPLETED' && (
+      {ejemplo && t.estado === 'COMPLETED' && (
         <div style={{ marginTop: 16 }}><Note icon="clock">Puedes abrir una disputa durante las 24 h previas a la liquidación. Quedan <b>23 h 12 min</b>.</Note></div>
       )}
 
-      {idx >= 3 && !cancelado && (
+      {ejemplo && idx >= 3 && !cancelado && (
         <Section title="Llegada" icon="pin">
           <Stats cols3>
             <Tile icon="pin" value="38 m" label="distancia" />
@@ -125,7 +133,7 @@ export function DetalleTurno() {
               <span className="chips">{c.certificaciones.map((x) => <Flag key={x} tone="ok" icon="check">{x}</Flag>)}</span>
             </button>
           ) : (
-            <div className="icard col"><span className="ti neu"><Icon name="search" size="l" /></span><b>Buscando cuidador</b></div>
+            <div className="icard col"><span className="ti neu"><Icon name="search" size="l" /></span><b>{t.cuidadorId ? 'Cuidador asignado' : 'Buscando cuidador'}</b></div>
           )}
           <div className="icard col">
             <span className="row between" style={{ width: '100%' }}>
@@ -142,16 +150,16 @@ export function DetalleTurno() {
         </IGrid>
       </Section>
 
-      <Section title="Tareas" icon="list">
+      {ejemplo && <Section title="Tareas" icon="list">
         <Stats>
           {Object.entries(TAREAS).map(([k, [icono, etiqueta]]) => {
             const hecha = idx >= 4 && !(t.auditoria && k === 'pill')
             return <Tile key={k} icon={hecha ? 'check' : icono} value={etiqueta} label={hecha ? 'hecho' : k === 'pill' ? '12:30' : 'pendiente'} tone={hecha ? 'ok' : k === 'pill' ? 'warn' : 'neu'} />
           })}
         </Stats>
-      </Section>
+      </Section>}
 
-      {idx >= 4 && !t.auditoria && (
+      {ejemplo && idx >= 4 && !t.auditoria && (
         <Section title="Registro de cuidado" icon="book">
           <IGrid min={220}>
             <IconCard icon="pill" title="Medicina 12:30" sub="tomada" />
@@ -167,7 +175,7 @@ export function DetalleTurno() {
       <Modal abierto={modal === 'cancelar'} titulo="Cancelar turno" subtitulo={`${t.id} · ${t.tipo}`} icono="x" onCerrar={() => setModal(null)}>
         <div style={{ margin: '14px 0' }}>
           {penaliza
-            ? <Note tone="bad" icon="alert">Con penalización: se te cobrarán <b>{dinero(penalizacion)}</b> (10 %),porque el turno ya tiene cuidador asignado.</Note>
+            ? <Note tone="bad" icon="alert">Penalización estimada: <b>{dinero(penalizacion)}</b> (10 %).</Note>
             : <Note tone="ok" icon="check">Sin costo: faltan más de 24 h para el turno.</Note>}
         </div>
         <div className="ilab"><Icon name="pen" size="s" />Motivo</div>
@@ -175,7 +183,7 @@ export function DetalleTurno() {
         <div className="sub" style={{ textAlign: 'right' }}>{motivo.length}/120</div>
         <div className="iact">
           <Button onClick={() => setModal(null)}>Volver</Button>
-          <Button variante="dsolid" icon="x" cargando={ocupado} disabled={motivo.trim().length < 3} onClick={() => ejecutar(() => cancelarTurno(t.id, motivo), penaliza ? 'Turno cancelado con penalización' : 'Cancelado sin cargo', 'x')}>Confirmar cancelación</Button>
+          <Button variante="dsolid" icon="x" cargando={ocupado} disabled={motivo.trim().length < 3 || ocupado} onClick={() => ejecutar(() => cancelarTurno(t.id, motivo), 'Turno cancelado', 'x')}>Confirmar cancelación</Button>
         </div>
       </Modal>
 
@@ -184,10 +192,10 @@ export function DetalleTurno() {
         <div className="ilab"><Icon name="list" size="s" />Motivo</div>
         <div className="chips">{MOTIVOS_DISPUTA.map((m) => <Chip key={m} activo={motivoDisputa === m} onClick={() => setMotivoDisputa(m)}>{m}</Chip>)}</div>
         <div className="ilab"><Icon name="pen" size="s" />Descripción</div>
-        <Textarea etiqueta="Descripción de la disputa" rows={4} value={detalle} onChange={(e) => setDetalle(e.target.value)} placeholder="Cuéntanos qué pasó" />
+        <Textarea etiqueta="Descripción de la disputa" rows={4} maxLength={150 - motivoDisputa.length - 2} value={detalle} onChange={(e) => setDetalle(e.target.value)} placeholder="Cuéntanos qué pasó" />
         <div className="iact">
           <Button onClick={() => setModal(null)}>Cancelar</Button>
-          <Button variante="dsolid" icon="send" cargando={ocupado} disabled={detalle.trim().length < 10} onClick={() => ejecutar(() => abrirDisputa(t.id, motivoDisputa, detalle), 'Disputa abierta', 'scale')}>Enviar disputa</Button>
+          <Button variante="dsolid" icon="send" cargando={ocupado} disabled={detalle.trim().length < 10 || ocupado || motivoDisputa.length + 2 + detalle.trim().length > 150} onClick={() => ejecutar(() => abrirDisputa(t.id, motivoDisputa, detalle), 'Disputa abierta', 'scale')}>Enviar disputa</Button>
         </div>
       </Modal>
     </>
