@@ -5,13 +5,15 @@ import { useSesion } from '../../context/SesionContext'
 import { ErrorApi } from '../../lib/errores'
 import { listarCertificaciones, subirCertificacion, type CertificacionCatalogo } from '../../servicios/turnoEnCurso'
 
+type Solicitud = Awaited<ReturnType<typeof subirCertificacion>>
+
 export function Certificaciones() {
   const toast = useToast()
   const cliente = useQueryClient()
   const { sesion } = useSesion()
   const key = ['certificaciones-enviadas', sesion?.usuario.id]
   const catalogo = useQuery({ queryKey: ['catalogo-certificaciones'], queryFn: ({ signal }) => listarCertificaciones(signal) })
-  const { data: enviadas } = useQuery({ queryKey: key, queryFn: async () => [] as string[], initialData: [], staleTime: Infinity })
+  const { data: enviadas } = useQuery<Solicitud[]>({ queryKey: key, queryFn: async () => [], initialData: [], staleTime: Infinity })
   const [seleccion, setSeleccion] = useState<CertificacionCatalogo | null>(null)
   const [documento, setDocumento] = useState('')
   const [emision, setEmision] = useState('')
@@ -19,7 +21,9 @@ export function Certificaciones() {
   const solicitud = useMutation({
     mutationFn: subirCertificacion,
     onSuccess: (registro) => {
-      cliente.setQueryData<string[]>(key, anteriores => [...(anteriores ?? []), registro.ID_CERTIFICACION])
+      if (cliente.getQueryState(key)) {
+        cliente.setQueryData<Solicitud[]>(key, anteriores => [...(anteriores ?? []), registro])
+      }
       toast('Certificación enviada para verificación', 'check')
       setSeleccion(null)
     },
@@ -56,15 +60,18 @@ export function Certificaciones() {
         <Estado tipo="vacio" titulo="El catálogo de certificaciones está vacío" />
       ) : (
         <IGrid min={200}>
-          {catalogo.data.map(cert => (
+          {catalogo.data.map(cert => {
+            const solicitudEnviada = enviadas.find(registro => registro.ID_CERTIFICACION === cert.ID_CERTIFICACION)
+            return (
             <div key={cert.ID_CERTIFICACION} className="icard col center">
               <span className="ti neu"><Icon name="award" size="xl" /></span>
               <div><b>{cert.NOMBRE}</b>{cert.DESCRIPCION && <p className="sub">{cert.DESCRIPCION}</p>}</div>
-              {enviadas.includes(cert.ID_CERTIFICACION)
-                ? <Flag tone="warn" icon="clock">Solicitud enviada</Flag>
+              {solicitudEnviada
+                ? <><Flag tone="warn" icon="clock">Solicitud enviada</Flag><div className="sub">ID de la solicitud <code style={{ overflowWrap: 'anywhere' }}>{solicitudEnviada.ID_CUIDADOR_CERT}</code></div></>
                 : <Button sm icon="plus" onClick={() => abrir(cert)}>Registrar certificación</Button>}
             </div>
-          ))}
+            )
+          })}
         </IGrid>
       )}
 

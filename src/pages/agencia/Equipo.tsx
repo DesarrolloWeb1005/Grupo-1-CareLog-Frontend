@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Avatar, Bar, Button, Estado, Flag, IGrid, Icon, Input, Meta, Modal, Note, PageHeader, Section, Stats, Textarea, Tile, useToast } from '../../components/ui'
-import { invitarCuidador, listarEquipo, resolverCertificacion } from '../../servicios/sistema'
+import { invitarCuidador, listarEquipo, resolverCertificacionEjemplo, verificarCertificacion } from '../../servicios/sistema'
 import { useAsync } from '../../lib/useAsync'
 import type { MiembroEquipo } from '../../mocks/sistema'
+import { AccionPorId } from './AccionPorId'
 
 /** Equipo de la agencia. Cada cuidador abre su detalle con sus certificaciones (aprobar / rechazar con motivo). */
 export function Equipo() {
@@ -25,7 +26,7 @@ export function Equipo() {
     if (!actual) return
     setOcupado(true)
     try {
-      await resolverCertificacion(actual.id, certId, decision, motivo)
+      await resolverCertificacionEjemplo(actual.id, certId, decision, motivo)
       toast(decision === 'aprobar' ? 'Certificación aprobada' : 'Certificación rechazada', decision === 'aprobar' ? 'check' : 'x')
       setRechazando(null)
       setMotivo('')
@@ -39,7 +40,15 @@ export function Equipo() {
 
   return (
     <>
-      <PageHeader title="Equipo" actions={<Button variante="pri" icon="plus" onClick={() => setInvitando(true)}>Invitar</Button>} />
+      <PageHeader title="Equipo" actions={<Button icon="plus" onClick={() => setInvitando(true)}>Simular invitación</Button>} />
+      <AccionPorId titulo="Verificar certificación" campo="ID de la solicitud" icono="award"
+        ayuda="Pide al cuidador el ID_CUIDADOR_CERT que recibe al registrar su certificación."
+        ejecutar={async id => {
+          const { ID_CUIDADOR_CERT, VERIFICADA } = await verificarCertificacion(id)
+          return `${ID_CUIDADOR_CERT} · ${VERIFICADA ? 'Verificada' : 'Pendiente'}`
+        }}
+      />
+      <p className="sub">Equipo de ejemplo · las acciones sobre estos cuidadores son simuladas.</p>
       <Stats>
         <Tile icon="users" value={24} label="activos" />
         <Tile icon="clock" value={3} label="certificaciones por vencer" tone="warn" />

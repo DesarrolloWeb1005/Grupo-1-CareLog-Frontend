@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Button, Card, Estado, Flag, IGrid, IconCard, Icon, Meta, PageHeader, Section, Stats, Tile, useToast } from '../../components/ui'
-import { ejecutarLiberacion, obtenerColas, reintentarTrabajo } from '../../servicios/sistema'
+import { ejecutarLiberacion, obtenerColas, reintentarTrabajo, reintentarTrabajoEjemplo } from '../../servicios/sistema'
 import { useAsync } from '../../lib/useAsync'
+import { AccionPorId } from './AccionPorId'
 
 /** Colas de trabajo. Steve (S6): `POST /care-records/ai-jobs/:id/retry` para reintentar un trabajo fallido. */
 export function Colas() {
@@ -16,7 +17,7 @@ export function Colas() {
   const reintentar = async (id: string) => {
     setReintentando(id)
     try {
-      await reintentarTrabajo(id)
+      await reintentarTrabajoEjemplo(id)
       toast('Reintentando', 'refresh')
       recargar()
     } catch (e) {
@@ -29,6 +30,14 @@ export function Colas() {
   return (
     <>
       <PageHeader title="Colas" />
+      <AccionPorId titulo="Reintentar trabajo de IA" campo="ID del trabajo" icono="refresh"
+        ayuda="Usa el trabajoId que se devuelve al cerrar la visita. El trabajo debe estar en estado FALLIDO."
+        ejecutar={async id => {
+          const trabajo = await reintentarTrabajo(id)
+          return `${trabajo.trabajoId} · ${trabajo.estado === 'EN_COLA' ? 'En cola' : trabajo.estado}`
+        }}
+      />
+      <p className="sub">Colas, trabajos y liberaciones de ejemplo.</p>
       <IGrid min={200}>
         {datos.colas.map((c) => (
           <div key={c.nombre} className="icard col">
@@ -51,8 +60,8 @@ export function Colas() {
               tone={t.tono}
               title={t.titulo}
               sub={t.detalle}
-              onClick={t.fallido ? () => reintentar(t.id) : undefined}
-              right={t.fallido ? <Flag tone="bad" icon="refresh">{reintentando === t.id ? 'Reintentando…' : 'Reintentar'}</Flag> : undefined}
+              onClick={t.fallido && !reintentando ? () => reintentar(t.id) : undefined}
+              right={t.fallido ? <Flag tone="bad" icon="refresh">{reintentando === t.id ? 'Reintentando…' : 'Simular reintento'}</Flag> : undefined}
             />
           ))}
         </IGrid>
@@ -66,7 +75,7 @@ export function Colas() {
               <Tile icon="check" value={datos.liberacion.liberados} label="liberados 08:00" />
               <Tile icon="cal" value={datos.liberacion.proxima} label="próxima" tone="neu" />
             </Stats>
-            <Button block icon="bolt" cargando={ejecutando} onClick={async () => { setEjecutando(true); const r = await ejecutarLiberacion(); setEjecutando(false); toast(`${r.liberados} liberados`) }}>Ejecutar ahora</Button>
+            <Button block icon="bolt" cargando={ejecutando} disabled={ejecutando} onClick={async () => { setEjecutando(true); const r = await ejecutarLiberacion(); setEjecutando(false); toast(`${r.liberados} liberados en la simulación`) }}>Simular liberación</Button>
           </div>
         </Card>
       </Section>
