@@ -1,14 +1,12 @@
-/**
- * Servicio del turno en curso, ganancias y certificaciones del cuidador. HOY simulado.
- * Steve (S4): `confirmarLlegada` → `POST /shifts/check-in` (lat, lng, token del QR),
- * `cerrarTurno` → `POST /shifts/check-out`, certificaciones → `GET /certifications` y `POST /certifications/me`.
- * Sin endpoint todavía: incidentes y ganancias/ledger.
- */
-import { CERTIFICACIONES_CUIDADOR, MOVIMIENTOS_CUIDADOR, SEMANA_GANANCIAS, type Certificacion } from '../mocks/cuenta'
+import { MOVIMIENTOS_CUIDADOR, SEMANA_GANANCIAS } from '../mocks/cuenta'
 import { ErrorApi } from '../lib/errores'
 import { dinero } from '../lib/pagos'
 import { desglosarRetiro, validarRetiro } from '../lib/retiros'
 import type { Movimiento } from '../mocks/cuenta'
+import type { Coordenadas } from '../lib/geo'
+import { api } from './api'
+import { obtenerSesion } from './sesion'
+import { esIdTurno, guardarTurnoCuidador, type TurnoCuidadorApi } from './turnosCuidador'
 
 const espera = <T>(valor: T, ms = 250) => new Promise<T>((r) => setTimeout(() => r(valor), ms))
 
@@ -16,35 +14,34 @@ export const RADIO_METROS = 100
 export const VENTANA_MINUTOS = 15
 export const MAX_NOTA = 10000
 
-export async function confirmarLlegada(datos: {
+interface DatosQr {
+  id: string
+  ubicacion: Coordenadas
   distancia: number
-  minutos: number
   qrToken: string
-}) {
-  if (datos.distancia > RADIO_METROS) {
-    throw new ErrorApi(403, 'Estás a más de 100 m del domicilio')
-  }
-
-  if (Math.abs(datos.minutos) > VENTANA_MINUTOS) {
-    throw new ErrorApi(409, 'Fuera de la ventana de ±15 min')
-  }
-
-  if (!datos.qrToken.trim()) {
-    throw new ErrorApi(403, 'Falta escanear el QR del cliente')
-  }
-
-  // DEMO: aquí todavía no se valida la firma ni expiración del QR.
-  // Steve (S4): POST /shifts/check-in con token, lat y lng.
-
-  return espera({ hora: '09:04' })
 }
 
-export async function cerrarTurno(datos: {
-  nota: string
-  conMedicina: boolean
-  qrToken: string
-  distancia: number
-}) {
+function datosQr(datos: DatosQr) {
+  if (!datos.qrToken.trim()) throw new ErrorApi(403, 'Falta escanear el QR del cliente')
+  if (!esIdTurno(datos.id)) throw new ErrorApi(400, 'Ingresa el UUID del turno')
+  if (!Number.isFinite(datos.distancia) || datos.distancia > RADIO_METROS) {
+    throw new ErrorApi(400, 'Estás a más de 100 m del domicilio o falta tu ubicación')
+  }
+  return { ID_TURNO: datos.id, TOKEN_QR: datos.qrToken.trim(), LATITUD: datos.ubicacion.lat, LONGITUD: datos.ubicacion.lng }
+}
+
+export async function confirmarLlegada(datos: DatosQr & { minutos: number }) {
+  const body = datosQr(datos)
+  if (!Number.isFinite(datos.minutos) || Math.abs(datos.minutos) > VENTANA_MINUTOS) {
+    throw new ErrorApi(400, 'Fuera de la ventana de ±15 min')
+  }
+  const usuario = obtenerSesion()?.usuario.id
+  const turno = await api<TurnoCuidadorApi>('/shifts/check-in', { method: 'POST', body })
+  if (usuario) guardarTurnoCuidador(usuario, turno)
+  return turno
+}
+
+export async function cerrarTurno(datos: DatosQr & { nota: string }) {
   if (!datos.nota.trim()) {
     throw new ErrorApi(400, 'Escribe la nota del turno')
   }
@@ -56,21 +53,18 @@ export async function cerrarTurno(datos: {
     )
   }
 
-  if (!datos.qrToken.trim()) {
-    throw new ErrorApi(403, 'Falta escanear el QR de salida')
-  }
-
-  if (datos.distancia > RADIO_METROS) {
-    throw new ErrorApi(403, 'Estás a más de 100 m del domicilio')
-  }
-
-  // DEMO: la validación real del QR y los registros
-  // de cuidado se implementarán al integrar la API.
-
-  return espera({
-    enRevision: !datos.conMedicina,
-    pagoNeto: 630,
+  const usuario = obtenerSesion()?.usuario.id
+  const resultado = await api<{ turno: TurnoCuidadorApi; registroId: string; trabajoId: string }>('/shifts/check-out', {
+    method: 'POST', body: { ...datosQr(datos), ENTRADA_CRUDA: datos.nota.trim() },
   })
+  if (usuario) guardarTurnoCuidador(usuario, resultado.turno)
+  return resultado
+}
+
+export function mensajeVerificacion(error: unknown) {
+  if (error instanceof ErrorApi && error.status === 403) return `QR o permiso inválido. ${error.message}`
+  if (error instanceof ErrorApi && error.status === 409) return `El QR ya se usó o el turno cambió. ${error.message}`
+  return error instanceof Error ? error.message : 'No se pudo verificar el turno.'
 }
 
 export interface Incidente {
@@ -129,11 +123,23 @@ export async function retirar(monto: number, cuenta: string) {
 
   return { ok: true, monto, comision, neto }
 }
-export const abrirDisputaCuidador = (_turnoId: string, _motivo: string, _descripcion: string) => espera({ estado: 'ABIERTA' })
+export function abrirDisputaCuidador(turnoId: string, motivo: string, descripcion: string) {
+  return api<{ ID_DISPUTA: string; ID_TURNO: string; ESTADO: string }>('/disputes', {
+    method: 'POST',
+    body: { ID_TURNO: turnoId, MOTIVO: `${motivo}: ${descripcion.trim()}` },
+  })
+}
 
-let certificaciones: Certificacion[] = CERTIFICACIONES_CUIDADOR.map((c) => ({ ...c }))
-export const listarCertificaciones = () => espera([...certificaciones])
-export async function subirCertificacion(id: string, _archivo: File | null) {
-  certificaciones = certificaciones.map((c) => (c.id === id ? { ...c, estado: 'pendiente', detalle: 'en revisión de la agencia' } : c))
-  return espera({ ok: true })
+export interface CertificacionCatalogo {
+  ID_CERTIFICACION: string
+  NOMBRE: string
+  DESCRIPCION: string | null
+}
+export const listarCertificaciones = (signal?: AbortSignal) => api<CertificacionCatalogo[]>('/certifications', { signal })
+export function subirCertificacion(datos: {
+  ID_CERTIFICACION: string; FECHA_EMISION?: string; FECHA_VENCIMIENTO?: string; URL_DOCUMENTO?: string
+}) {
+  return api<{ ID_CUIDADOR_CERT: string; ID_CERTIFICACION: string; VERIFICADA: boolean }>('/certifications/me', {
+    method: 'POST', body: datos,
+  })
 }
