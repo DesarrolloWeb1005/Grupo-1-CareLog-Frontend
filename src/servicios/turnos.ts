@@ -16,6 +16,7 @@ export interface CertificacionApi {
 }
 
 export interface PerfilFamiliaApi {
+  NOMBRE_PACIENTE: string
   DIRECCION: string
   LATITUD: string | number
   LONGITUD: string | number
@@ -32,7 +33,7 @@ export function aTurno(t: TurnoApi): TurnoFamilia {
     estado: t.ESTADO, cuidadorId: t.ID_CUIDADOR, direccion: t.DIRECCION, auditoria: t.EN_REVISION && t.ESTADO === 'COMPLETED',
     pestana: ['CANCELLED_NO_FEE', 'CANCELLED_WITH_PENALTY', 'COMPLETED', 'SETTLED'].includes(t.ESTADO)
       ? 'past' : t.ESTADO === 'IN_PROGRESS' ? 'act' : 'next',
-    tareas: (t.TAREAS ?? []).map(x => ({ descripcion: x.DESCRIPCION, obligatoria: x.OBLIGATORIA })),
+    tareas: (t.TAREAS ?? []).map(x => ({ descripcion: x.DESCRIPCION, obligatoria: x.OBLIGATORIA, completada: x.COMPLETADA })),
     certificaciones: t.CERTIFICACIONES ?? [],
     historial: Object.fromEntries((t.HISTORIAL ?? []).map(h => [h.ESTADO_NUEVO, fechas.completa(h.FECHA_HORA)])),
   }
@@ -68,9 +69,10 @@ const aCuidador = (c: CuidadorApi): Cuidador => ({
 export const listarCuidadores = async (signal?: AbortSignal) => (await listarCuidadoresApi(signal)).map(aCuidador)
 export const obtenerCuidador = async (id: string, signal?: AbortSignal) => aCuidador(await obtenerCuidadorApi(id, signal))
 
-export async function crearTurno(n: NuevoTurno): Promise<TurnoFamilia> {
-  const turno = await api<TurnoApi>('/shifts', {
-    method: 'POST',
+/** Crea un borrador, o reemplaza el indicado en `editarId`. */
+export async function crearTurno(n: NuevoTurno & { editarId?: string }): Promise<TurnoFamilia> {
+  const turno = await api<TurnoApi>(n.editarId ? `/shifts/${n.editarId}` : '/shifts', {
+    method: n.editarId ? 'PUT' : 'POST',
     body: {
       TITULO: n.tipo,
       FECHA_HORA_INICIO: n.inicioISO,

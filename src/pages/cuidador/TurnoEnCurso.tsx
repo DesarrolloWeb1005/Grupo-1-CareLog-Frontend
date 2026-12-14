@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Estado, Input, Note, PageHeader, StateBadge, Textarea } from '../../components/ui'
 import { EscanerQr } from '../../components/EscanerQr'
+import { ModalIncidente } from '../../components/ModalIncidente'
+import { marcarTarea } from '../../servicios/operaciones'
 import { useSesion } from '../../context/SesionContext'
 import { distanciaMetros, type Coordenadas } from '../../lib/geo'
 import { ubicacionActual } from '../../lib/ubicacion'
@@ -32,7 +34,10 @@ export function TurnoEnCurso() {
         {activos.map(t => <option key={t.ID_TURNO} value={t.ID_TURNO}>{t.TITULO} · {t.PACIENTE}</option>)}
       </select></label></Card>}
       {elegido
-        ? <VerificarTurno key={id} id={id} guardado={elegido} usuario={sesion!.usuario.id} />
+        ? <>
+          <VerificarTurno key={id} id={id} guardado={elegido} usuario={sesion!.usuario.id} />
+          <Tareas turno={elegido} onCambio={() => void turnos.refetch()} />
+        </>
         : <Estado tipo="vacio" titulo="No tienes un turno por registrar" detalle="Toma un turno en Buscar turnos." />}
     </>
   )
@@ -48,6 +53,7 @@ function VerificarTurno({ id, guardado, usuario }: { id: string; guardado: Turno
   const [escaner, setEscaner] = useState(false)
   const [gps, setGps] = useState<Coordenadas | null>(null)
   const [ahora, setAhora] = useState(Date.now)
+  const [incidente, setIncidente] = useState(false)
   const [resultado, setResultado] = useState<{ registroId: string; trabajoId: string } | null>(null)
   const domicilio: Coordenadas = { lat: Number(confirmado.LATITUD), lng: Number(confirmado.LONGITUD) }
   const fecha = confirmado.FECHA_HORA_INICIO
@@ -123,14 +129,43 @@ function VerificarTurno({ id, guardado, usuario }: { id: string; guardado: Turno
           {verificar.error && <p role="alert">{mensajeVerificacion(verificar.error)}</p>}
           <Button variante="pri" cargando={verificar.isPending} disabled={Boolean(impedimento) || verificar.isPending}
             onClick={() => verificar.mutate()}>{fase === 'entrada' ? 'Confirmar llegada' : 'Cerrar turno'}</Button>
-          {confirmado.ESTADO === 'IN_PROGRESS' && <Button variante="ghost" icon="alert" disabled>Reportar incidente (aún no disponible)</Button>}
+          {confirmado.ESTADO === 'IN_PROGRESS' && <Button variante="ghost" icon="alert" onClick={() => setIncidente(true)}>Reportar incidente</Button>}
         </>}
       </Card>
+      {incidente && <ModalIncidente turnoId={id} turno={`${confirmado.TITULO} · ${confirmado.PACIENTE}`} onCerrar={() => setIncidente(false)} />}
       <EscanerQr abierto={escaner} titulo={`Escanear QR de ${fase}`} onCerrar={() => setEscaner(false)} onEscaneado={token => {
         setQr(token)
         verificar.reset()
         setEscaner(false)
       }} />
     </>
+  )
+}
+
+/** Lista de tareas: se ve siempre y se marca mientras el turno está en curso. */
+function Tareas({ turno, onCambio }: { turno: TurnoCuidadorApi; onCambio: () => void }) {
+  const enCurso = turno.ESTADO === 'IN_PROGRESS'
+  const marcar = useMutation({
+    mutationFn: (t: { id: string; hecha: boolean }) => marcarTarea(turno.ID_TURNO, t.id, t.hecha),
+    onSuccess: onCambio,
+  })
+  const faltan = turno.TAREAS.filter(t => t.OBLIGATORIA && !t.COMPLETADA).length
+  if (!turno.TAREAS.length) return null
+
+  return (
+    <Card style={{ marginTop: 16 }}>
+      <b>Tareas del turno</b>
+      <p className="sub">{!enCurso ? 'Podrás marcarlas después de registrar tu llegada.' : faltan ? `Faltan ${faltan} obligatorias.` : 'Obligatorias completas.'}</p>
+      {turno.TAREAS.map(t => (
+        <label key={t.ID_TAREA} className="irow">
+          <span className="grow">
+            <input type="checkbox" checked={t.COMPLETADA} disabled={!enCurso || marcar.isPending}
+              onChange={e => marcar.mutate({ id: t.ID_TAREA, hecha: e.target.checked })} /> {t.DESCRIPCION}
+          </span>
+          <span className="sub">{t.OBLIGATORIA ? 'Obligatoria' : 'Opcional'}</span>
+        </label>
+      ))}
+      {marcar.error && <p role="alert">{marcar.error.message}</p>}
+    </Card>
   )
 }

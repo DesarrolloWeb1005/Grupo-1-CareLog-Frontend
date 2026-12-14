@@ -15,6 +15,7 @@ export type Pestana = 'next' | 'act' | 'past'
 export interface TareaTurno {
   descripcion: string
   obligatoria: boolean
+  completada?: boolean
 }
 
 export interface Turno {

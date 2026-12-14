@@ -2,24 +2,27 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DayPicker } from "react-day-picker";
 import { es } from "react-day-picker/locale";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   Button,
   Card,
   Chip,
+  Estado,
   Icon,
   Label,
   Modal,
   Note,
   NumberStepper,
   PageHeader,
-  Tabs,
   Textarea,
   useToast,
 } from "../../components/ui";
 import { Categorias } from "./componentes";
 import { crearTurno, explicarConflictoTurno, publicarTurno, type CertificacionApi, type PerfilFamiliaApi } from "../../servicios/turnos";
 import { api } from "../../servicios/api";
+import { obtenerTurnoApi, type TurnoApi } from "../../servicios/consultas";
+import { useConsulta } from "../../lib/useConsulta";
+import { fechas } from "../../lib/fechas";
 import { ErrorApi } from "../../lib/errores";
 import { useFamiliaQuery } from "./useFamiliaQuery";
 import { AvisoMetodoPago } from "./AvisoMetodoPago";
@@ -45,21 +48,41 @@ const TAREAS_INICIALES: TareaTurno[] = Object.values(TAREAS).map(
   }),
 );
 
+/** Con `?editar=<id>` carga ese borrador antes de mostrar el formulario. */
 export function NuevoTurno() {
+  const [params] = useSearchParams();
+  const id = params.get("editar");
+  return id ? <EditarBorrador key={id} id={id} /> : <Formulario />;
+}
+
+function EditarBorrador({ id }: { id: string }) {
+  const turno = useConsulta(`borrador-${id}`, (signal) => obtenerTurnoApi(id, signal));
+  if (turno.isPending || turno.isFetching) return <Estado tipo="cargando" />;
+  if (turno.error) return <Estado tipo="error" detalle={turno.error.message} />;
+  if (turno.data.ESTADO !== "DRAFT") return <Estado tipo="error" titulo="Este turno ya no es un borrador" />;
+  return <Formulario borrador={turno.data} />;
+}
+
+function Formulario({ borrador }: { borrador?: TurnoApi }) {
   const navegar = useNavigate();
   const toast = useToast();
   const { state } = useLocation() as {
     state: { tipo?: string } | null;
   };
-  const [para, setPara] = useState("Mamá");
-  const [tipo, setTipo] = useState(state?.tipo ?? "Adulto mayor");
-  const [fecha, setFecha] = useState<Date>(() => hoyHonduras());
-  const [hora, setHora] = useState("09:00");
-  const [horas, setHoras] = useState(4);
-  const [tareas, setTareas] = useState<TareaTurno[]>(TAREAS_INICIALES);
+  const [tipo, setTipo] = useState(borrador?.TITULO ?? state?.tipo ?? "Adulto mayor");
+  const [fecha, setFecha] = useState<Date>(() =>
+    borrador ? hoyHonduras(new Date(borrador.FECHA_HORA_INICIO)) : hoyHonduras(),
+  );
+  const [hora, setHora] = useState(borrador ? fechas.hora(borrador.FECHA_HORA_INICIO) : "09:00");
+  const [horas, setHoras] = useState(borrador ? Math.round(Number(borrador.HORAS_ESTIMADAS)) : 4);
+  const [tareas, setTareas] = useState<TareaTurno[]>(
+    borrador
+      ? borrador.TAREAS.map((t) => ({ descripcion: t.DESCRIPCION, obligatoria: t.OBLIGATORIA }))
+      : TAREAS_INICIALES,
+  );
   const [certs, setCerts] = useState<Record<string, boolean>>({});
-  const [requiereElevacion, setRequiereElevacion] = useState(false);
-  const [bono, setBono] = useState(0);
+  const [requiereElevacion, setRequiereElevacion] = useState(borrador?.REQUIERE_ELEVACION ?? false);
+  const [bono, setBono] = useState(Number(borrador?.BONO_URGENCIA ?? 0));
   const cliente = useQueryClient();
   const alta = useMutation({ mutationFn: crearTurno });
   const publicarGuardado = useMutation({ mutationFn: publicarTurno });
@@ -88,10 +111,14 @@ export function NuevoTurno() {
     month: "long",
     year: "numeric",
   });
-  const certsSeleccionadas = (catalogo.datos ?? []).filter(c => certs[c.ID_CERTIFICACION]);
+  const elegida = (c: CertificacionApi) =>
+    certs[c.ID_CERTIFICACION] ?? borrador?.CERTIFICACIONES.includes(c.NOMBRE) ?? false;
+  const certsSeleccionadas = (catalogo.datos ?? []).filter(elegida);
+  // Al editar hay que esperar el catálogo para no perder las certificaciones ya elegidas.
+  const listo = Boolean(perfil.datos) && (!borrador || Boolean(catalogo.datos));
   const hayTarea = tareas.length > 0;
   const hayCert = certsSeleccionadas.length > 0;
-  const puedePublicar = hayTarea && fechaFutura && Boolean(perfil.datos) && !ocupado;
+  const puedePublicar = hayTarea && fechaFutura && listo && !ocupado;
   const pago = calcularPago({
     tarifa: TARIFA_POR_TIPO[tipo],
     horas,
@@ -141,7 +168,8 @@ export function NuevoTurno() {
     return {
       tipo,
       icono: CATEGORIAS.find((c) => c[0] === tipo)![1],
-      para,
+      para: perfil.datos.NOMBRE_PACIENTE,
+      editarId: borrador?.ID_TURNO,
 
       diaSemana: fecha
         .toLocaleDateString("es-HN", {
@@ -181,10 +209,10 @@ export function NuevoTurno() {
       return;
     }
 
-    let borrador: string | undefined;
+    let guardado: string | undefined;
     try {
       const turno = await alta.mutateAsync(datos());
-      borrador = turno.id;
+      guardado = turno.id;
       if (publicar) {
         await publicarGuardado.mutateAsync(turno.id);
       }
@@ -196,7 +224,7 @@ export function NuevoTurno() {
 
       navegar("/familia/turnos");
     } catch (error) {
-      if (borrador) navegar(`/familia/turnos/${borrador}`);
+      if (guardado) navegar(`/familia/turnos/${guardado}`);
       toast(explicarConflictoTurno(error), "alert");
     } finally {
       void cliente.invalidateQueries({ queryKey: ["familia"] });
@@ -211,7 +239,7 @@ export function NuevoTurno() {
 
   return (
     <>
-      <PageHeader title="Nuevo turno" />
+      <PageHeader title={borrador ? "Editar borrador" : "Nuevo turno"} />
       <AvisoMetodoPago />
       {perfil.cargando && <p role="status">Cargando datos del perfil…</p>}
       {perfil.error && <p role="alert">{perfil.error} <Button sm onClick={perfil.recargar}>Reintentar</Button></p>}
@@ -225,22 +253,8 @@ export function NuevoTurno() {
         <div className="grow split">
           <div>
             <Label icon="user">Para quién</Label>
-            <Tabs
-              valor={para}
-              onChange={setPara}
-              opciones={[
-                {
-                  valor: "Mamá",
-                  etiqueta: "Mamá",
-                  icon: "user",
-                },
-                {
-                  valor: "Papá",
-                  etiqueta: "Papá",
-                  icon: "user",
-                },
-              ]}
-            />
+            <b>{perfil.datos?.NOMBRE_PACIENTE ?? "—"}</b>
+            <p className="sub">Se cambia en tu perfil.</p>
           </div>
 
           <div>
@@ -403,12 +417,12 @@ export function NuevoTurno() {
                 {catalogo.datos?.map((c) => (
                   <Chip
                     key={c.ID_CERTIFICACION}
-                    activo={Boolean(certs[c.ID_CERTIFICACION])}
-                    icon={certs[c.ID_CERTIFICACION] ? "check" : undefined}
+                    activo={elegida(c)}
+                    icon={elegida(c) ? "check" : undefined}
                     onClick={() =>
                       setCerts((actuales) => ({
                         ...actuales,
-                        [c.ID_CERTIFICACION]: !actuales[c.ID_CERTIFICACION],
+                        [c.ID_CERTIFICACION]: !elegida(c),
                       }))
                     }
                   >
@@ -443,7 +457,7 @@ export function NuevoTurno() {
         <Label icon="check">Resumen del turno</Label>
 
         <div>
-          <b>{tipo}</b> para {para}
+          <b>{tipo}</b> para {perfil.datos?.NOMBRE_PACIENTE ?? "—"}
         </div>
 
         <div className="sub">
@@ -500,7 +514,7 @@ export function NuevoTurno() {
         <div className="row">
           <Button
             variante="ghost"
-            disabled={ocupado || !fechaFutura || !perfil.datos}
+            disabled={ocupado || !fechaFutura || !listo}
             onClick={() => void ejecutar(false)}
           >
             Guardar

@@ -1,170 +1,54 @@
-import { useState } from "react";
-import { Button, Confirmar, Input, Modal, Note } from "./ui";
-import { dinero } from "../lib/pagos";
-import { desglosarRetiro, validarRetiro } from "../lib/retiros";
-import { retirar } from "../servicios/turnoEnCurso";
+import { useState, type FormEvent } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { Button, Input, Modal, Note } from './ui'
+import { dinero } from '../lib/pagos'
+import { validarRetiro } from '../lib/retiros'
+import { retirarSaldo } from '../servicios/operaciones'
 
-interface Props {
-  disponible: number;
-  onCerrar: () => void;
-  onEnviado: (neto: number) => void;
-}
+/** Retiro del saldo. Se monta solo mientras está abierto: cada apertura es un intento nuevo. */
+export function ModalRetiro({ disponible, onCerrar, onEnviado }: { disponible: number; onCerrar: () => void; onEnviado: (monto: number) => void }) {
+  const [monto, setMonto] = useState(disponible.toFixed(2))
+  const [cuenta, setCuenta] = useState('')
+  const [problema, setProblema] = useState('')
+  const [clave, setClave] = useState(() => crypto.randomUUID())
+  const retiro = useMutation({ mutationFn: retirarSaldo, onSuccess: () => onEnviado(Number(monto)) })
 
-export function ModalRetiro({ disponible, onCerrar, onEnviado }: Props) {
-  const [monto, setMonto] = useState(disponible.toFixed(2));
-  const [cuenta, setCuenta] = useState("");
-  const [error, setError] = useState("");
-  const [confirmando, setConfirmando] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
-  const numero = Number(monto);
-  const desglose = desglosarRetiro(Number.isFinite(numero) ? numero : 0);
-  const continuar = () => {
-    const problema = validarRetiro(numero, disponible, cuenta);
+  // Cambiar los datos es otro intento; reintentar sin cambios no retira dos veces.
+  const cambiar = (poner: (v: string) => void) => (e: { target: { value: string } }) => {
+    poner(e.target.value)
+    setClave(crypto.randomUUID())
+    setProblema('')
+    retiro.reset()
+  }
 
-    if (problema) {
-      setError(problema);
-      return;
-    }
-    setError("");
-    setConfirmando(true);
-  };
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    if (retiro.isPending) return
+    const error = validarRetiro(Number(monto), disponible, cuenta)
+    if (error) return setProblema(error)
+    retiro.mutate({ MONTO: Number(monto), CUENTA: cuenta, CLAVE_INTENTO: clave })
+  }
 
-  const confirmar = async () => {
-    if (ocupado) return;
-
-    setOcupado(true);
-
-    try {
-      await retirar(numero, cuenta);
-      onEnviado(desglose.neto);
-    } catch (e) {
-      setConfirmando(false);
-      setError(
-        e instanceof Error ? e.message : "No se pudo solicitar el retiro.",
-      );
-    } finally {
-      setOcupado(false);
-    }
-  };
-
+  const error = problema || retiro.error?.message
   return (
-    <>
-      <Modal
-        abierto={!confirmando}
-        titulo="Retirar ganancias"
-        subtitulo="Transferencia simulada"
-        icono="wallet"
-        onCerrar={onCerrar}
-      >
-        <div className="issue50-form">
-          <div className="sub">
-            Disponible: <b>{dinero(disponible)}</b>
-          </div>
-
-          <label className="issue50-campo">
-            <span>Monto que deseas retirar</span>
-
-            <Input
-              etiqueta="Monto del retiro"
-              type="number"
-              min={0.01}
-              max={disponible}
-              step="0.01"
-              value={monto}
-              onChange={(e) => {
-                setMonto(e.target.value);
-                setError("");
-              }}
-            />
-          </label>
-
-          <label className="issue50-campo">
-            <span>Número de cuenta destino</span>
-
-            <Input
-              etiqueta="Cuenta bancaria destino"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="Ej.: 123456789012"
-              value={cuenta}
-              maxLength={25}
-              onChange={(e) => {
-                setCuenta(e.target.value);
-                setError("");
-              }}
-            />
-          </label>
-
-          <div className="issue50-desglose">
-            <div className="sl">
-              <span>Monto solicitado</span>
-              <b>{dinero(desglose.monto)}</b>
-            </div>
-
-            <div className="sl">
-              <span>Comisión simulada (10 %)</span>
-              <b>{dinero(desglose.comision)}</b>
-            </div>
-
-            <div className="sl tot">
-              <span>Neto a recibir</span>
-              <b>{dinero(desglose.neto)}</b>
-            </div>
-          </div>
-
-          {error && (
-            <Note tone="bad" icon="alert">
-              {error}
-            </Note>
-          )}
-
-          <div className="iact">
-            <Button onClick={onCerrar}>Cancelar</Button>
-
-            <Button variante="pri" icon="check" onClick={continuar}>
-              Continuar
-            </Button>
-          </div>
+    <Modal abierto titulo="Retirar ganancias" subtitulo="Transferencia simulada" icono="wallet" onCerrar={() => { if (!retiro.isPending) onCerrar() }}>
+      <form className="issue50-form" onSubmit={enviar}>
+        <div className="sub">Disponible: <b>{dinero(disponible)}</b></div>
+        <label className="issue50-campo">
+          <span>Monto que deseas retirar</span>
+          <Input etiqueta="Monto del retiro" type="number" min={0.01} max={disponible} step="0.01" value={monto} onChange={cambiar(setMonto)} />
+        </label>
+        <label className="issue50-campo">
+          <span>Número de cuenta destino</span>
+          <Input etiqueta="Cuenta bancaria destino" inputMode="numeric" autoComplete="off" placeholder="Ej.: 123456789012" value={cuenta} maxLength={25} onChange={cambiar(setCuenta)} />
+        </label>
+        <Note tone="warn" icon="alert">Es una demostración: queda registrado, pero no se transfiere dinero real. Solo se guardan los últimos 4 dígitos.</Note>
+        {error && <Note tone="bad" icon="alert">{error}</Note>}
+        <div className="iact">
+          <Button disabled={retiro.isPending} onClick={onCerrar}>Cancelar</Button>
+          <Button type="submit" variante="pri" icon="upload" cargando={retiro.isPending} disabled={retiro.isPending}>Retirar</Button>
         </div>
-      </Modal>
-
-      <Confirmar
-        abierto={confirmando}
-        titulo="Confirmar retiro"
-        subtitulo="Revisá los datos antes de enviar"
-        icono="upload"
-        textoConfirmar="Confirmar retiro"
-        cargando={ocupado}
-        onCerrar={() => {
-          if (!ocupado) setConfirmando(false);
-        }}
-        onConfirmar={confirmar}
-      >
-        <div className="sl">
-          <span>Monto</span>
-          <b>{dinero(desglose.monto)}</b>
-        </div>
-
-        <div className="sl">
-          <span>Comisión (10 %)</span>
-          <b>{dinero(desglose.comision)}</b>
-        </div>
-
-        <div className="sl tot">
-          <span>Neto</span>
-          <b>{dinero(desglose.neto)}</b>
-        </div>
-
-        <div className="sl">
-          <span>Cuenta destino</span>
-          <b>•••• {cuenta.replace(/\D/g, "").slice(-4)}</b>
-        </div>
-
-        <Note tone="warn" icon="alert">
-          Este retiro es una demostración. No se realizará una transferencia
-          bancaria real.
-        </Note>
-      </Confirmar>
-    </>
-  );
+      </form>
+    </Modal>
+  )
 }

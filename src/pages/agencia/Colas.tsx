@@ -3,6 +3,9 @@ import { Button, Card, Estado, Flag, Note, PageHeader } from '../../components/u
 import { useSesion } from '../../context/SesionContext'
 import { listarTrabajosIa, type EstadoTrabajo } from '../../servicios/trabajosIa'
 import { reintentarTrabajo } from '../../servicios/sistema'
+import { estadoColas } from '../../servicios/operaciones'
+import { useConsulta } from '../../lib/useConsulta'
+import { fechas } from '../../lib/fechas'
 import { AccionPorId } from './AccionPorId'
 
 const etiquetas: Record<EstadoTrabajo, string> = {
@@ -66,6 +69,31 @@ export function Colas() {
           }}
         />
       </details>
+      <OtrasColas />
+    </>
+  )
+}
+
+function OtrasColas() {
+  const colas = useConsulta('agencia-colas', estadoColas, 30_000)
+  if (colas.isPending) return <Estado tipo="cargando" />
+  if (colas.error) return <Estado tipo="error" detalle={colas.error.message} />
+  const { LIQUIDACION: l, RIESGO: r, AVISOS: a } = colas.data
+  return (
+    <>
+      <Card>
+        <div className="row wrap"><b className="grow">Liquidación de pagos</b><Flag tone={l.ACTIVA ? 'ok' : 'warn'}>{l.ACTIVA ? 'Activa, cada hora' : 'Desactivada'}</Flag></div>
+        <p className="sub">{l.LISTOS} listos · {l.EN_ESPERA} en espera de 24 h</p>
+        <p className="sub">Retenidos: {l.POR_IA} sin procesar por la IA · {l.POR_REVISION} en revisión · {l.POR_DISPUTA} en disputa</p>
+      </Card>
+      <Card>
+        <b>Riesgo de turnos</b>
+        <p className="sub">{r.ALERTAS} alertas{r.ULTIMO_CALCULO ? ` · último cálculo ${fechas.completa(r.ULTIMO_CALCULO)}` : ''}</p>
+      </Card>
+      <Card>
+        <b>Avisos en la aplicación</b>
+        <p className="sub">{a.TOTAL} para ti{a.ULTIMO ? ` · último ${fechas.completa(a.ULTIMO)}` : ''}</p>
+      </Card>
     </>
   )
 }

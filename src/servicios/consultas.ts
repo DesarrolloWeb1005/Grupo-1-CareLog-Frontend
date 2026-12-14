@@ -20,7 +20,8 @@ export interface TurnoApi {
   PACIENTE: string
   CUIDADOR: string | null
   CERTIFICACIONES: string[]
-  TAREAS: { DESCRIPCION: string; OBLIGATORIA: boolean; COMPLETADA: boolean }[]
+  REQUIERE_ELEVACION: boolean
+  TAREAS: { ID_TAREA: string; DESCRIPCION: string; OBLIGATORIA: boolean; COMPLETADA: boolean }[]
   EN_REVISION: boolean
   DISPUTA_ABIERTA: boolean
   RIESGO: number | null
@@ -53,6 +54,7 @@ export interface MiCertificacion {
   NOMBRE: string
   VERIFICADA: boolean
   FECHA_VENCIMIENTO: string | null
+  MOTIVO_RECHAZO: string | null
 }
 
 export interface CuidadorApi {
@@ -87,7 +89,7 @@ export interface AsientoApi {
   TIPO: string
   TITULO: string | null
   FECHA_HORA: string
-  LINEAS: { CUENTA: 'CLIENTE' | 'ESCROW' | 'CUIDADOR' | 'PLATAFORMA'; TITULAR: string | null; DEBITO: number; CREDITO: number }[]
+  LINEAS: { CUENTA: 'CLIENTE' | 'ESCROW' | 'CUIDADOR' | 'PLATAFORMA' | 'BANCO'; TITULAR: string | null; DEBITO: number; CREDITO: number }[]
 }
 
 export interface DisputaApi {
@@ -112,6 +114,7 @@ export interface RegistroApi {
   ANOMALIAS: { DESCRIPCION: string; SEVERIDAD: string }[]
   MEDICAMENTOS: string[]
   MONTO_RETENIDO: number
+  ACLARACIONES: { ID_ACLARACION: string; PREGUNTA: string; RESPUESTA: string | null }[]
 }
 
 export interface ResumenAgenciaApi {
@@ -129,7 +132,10 @@ export interface MiembroApi {
   CORREO: string
   VERIFICADO: boolean
   PUNTUALIDAD: number | null
-  CERTIFICACIONES: { ID_CUIDADOR_CERT: string; NOMBRE: string; VERIFICADA: boolean; FECHA_VENCIMIENTO: string | null }[]
+  CERTIFICACIONES: {
+    ID_CUIDADOR_CERT: string; NOMBRE: string; VERIFICADA: boolean; FECHA_VENCIMIENTO: string | null
+    URL_DOCUMENTO: string | null; MOTIVO_RECHAZO: string | null
+  }[]
 }
 
 export const listarTurnosApi = (signal?: AbortSignal) => api<TurnoApi[]>('/shifts', { signal })

@@ -1,10 +1,13 @@
+import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { Button, Card, Estado, IGrid, IconCard, Meta, PageHeader, Section, StateBadge, Stats, Tile, Icon } from '../../components/ui'
+import { Button, Card, Estado, IGrid, IconCard, Meta, PageHeader, Section, StateBadge, Stats, Textarea, Tile, Icon } from '../../components/ui'
 import { listarDisponibles, listarTurnosApi, obtenerGananciasApi } from '../../servicios/consultas'
 import { useConsulta } from '../../lib/useConsulta'
 import { calcularPago, dinero } from '../../lib/pagos'
 import { fechas, iconoDeTurno } from '../../lib/fechas'
 import { useSesion } from '../../context/SesionContext'
+import { listarAclaraciones, responderAclaracion, type AclaracionApi } from '../../servicios/operaciones'
 
 /** Hoy: el turno que viene, mi dinero y próximos. */
 export function Hoy() {
@@ -24,6 +27,7 @@ export function Hoy() {
   return (
     <>
       <PageHeader title={`Hola, ${sesion!.usuario.nombre.split(' ')[0]}`} />
+      <Aclaraciones />
 
       {proximo ? (
         <Card hi hero>
@@ -70,5 +74,31 @@ export function Hoy() {
         </Section>
       )}
     </>
+  )
+}
+
+/** Preguntas de la agencia que siguen sin respuesta. */
+function Aclaraciones() {
+  const consulta = useConsulta('aclaraciones', listarAclaraciones, 30_000)
+  const pendientes = consulta.data?.filter(a => a.RESPUESTA === null) ?? []
+  if (!pendientes.length) return null
+  return (
+    <Section title="La agencia necesita una aclaración" icon="alert">
+      {pendientes.map(a => <Responder key={a.ID_ACLARACION} aclaracion={a} onEnviada={() => void consulta.refetch()} />)}
+    </Section>
+  )
+}
+
+function Responder({ aclaracion: a, onEnviada }: { aclaracion: AclaracionApi; onEnviada: () => void }) {
+  const [texto, setTexto] = useState('')
+  const envio = useMutation({ mutationFn: () => responderAclaracion(a.ID_ACLARACION, texto.trim()), onSuccess: onEnviada })
+  return (
+    <Card>
+      <b>{a.TITULO}</b>
+      <p>{a.PREGUNTA}</p>
+      <Textarea etiqueta="Tu respuesta" rows={3} maxLength={500} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Escribe tu respuesta" />
+      {envio.error && <p role="alert">{envio.error.message}</p>}
+      <Button variante="pri" icon="send" cargando={envio.isPending} disabled={!texto.trim() || envio.isPending} onClick={() => envio.mutate()}>Enviar respuesta</Button>
+    </Card>
   )
 }

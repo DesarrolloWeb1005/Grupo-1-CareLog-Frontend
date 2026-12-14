@@ -60,11 +60,14 @@ export function Certificaciones() {
             <div key={cert.ID_CERTIFICACION} className="icard col center">
               <span className="ti neu"><Icon name="award" size="xl" /></span>
               <div><b>{cert.NOMBRE}</b>{cert.DESCRIPCION && <p className="sub">{cert.DESCRIPCION}</p>}</div>
-              {solicitudEnviada
+              {solicitudEnviada && !solicitudEnviada.MOTIVO_RECHAZO
                 ? solicitudEnviada.VERIFICADA
                   ? <Flag tone="ok" icon="check">Verificada</Flag>
                   : <Flag tone="warn" icon="clock">En revisión de la agencia</Flag>
-                : <Button sm icon="plus" onClick={() => abrir(cert)}>Registrar certificación</Button>}
+                : <>
+                  {solicitudEnviada && <Flag tone="bad" icon="x">Rechazada: {solicitudEnviada.MOTIVO_RECHAZO}</Flag>}
+                  <Button sm icon="plus" onClick={() => abrir(cert)}>{solicitudEnviada ? 'Volver a enviar' : 'Registrar certificación'}</Button>
+                </>}
             </div>
             )
           })}

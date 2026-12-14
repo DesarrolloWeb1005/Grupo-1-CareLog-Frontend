@@ -5,11 +5,12 @@ import { Button, Card, Estado, Flag, Input, Note, PageHeader, Section, Tabs, Tex
 import { listarDisputas, listarRegistros, listarTurnosApi, type DisputaApi, type RegistroApi } from '../../servicios/consultas'
 import { resolverDisputa, revisarRegistro, type Revision } from '../../servicios/pendientesApi'
 import { useConsulta } from '../../lib/useConsulta'
+import { listarIncidentes, pedirAclaracion, TIPOS_INCIDENTE } from '../../servicios/operaciones'
 import { calcularReparto } from '../../lib/repartos'
 import { dinero } from '../../lib/pagos'
 import { fechas } from '../../lib/fechas'
 
-type Filtro = 'all' | 'audit' | 'disp' | 'risk'
+type Filtro = 'all' | 'audit' | 'disp' | 'risk' | 'inc'
 
 /** Bandeja de la agencia: registros por revisar, disputas abiertas y turnos en riesgo. */
 export function Pendientes() {
@@ -18,14 +19,15 @@ export function Pendientes() {
   const registros = useConsulta('agencia-registros', listarRegistros, 30_000)
   const disputas = useConsulta('agencia-disputas', listarDisputas, 30_000)
   const turnos = useConsulta('agencia-turnos', listarTurnosApi, 30_000)
+  const incidentes = useConsulta('agencia-incidentes', listarIncidentes, 30_000)
 
-  if (registros.isPending || disputas.isPending || turnos.isPending) return <Estado tipo="cargando" />
-  const error = registros.error ?? disputas.error ?? turnos.error
-  if (error) return <Estado tipo="error" detalle={error.message} accion={<Button sm icon="refresh" onClick={() => { void registros.refetch(); void disputas.refetch(); void turnos.refetch() }}>Reintentar</Button>} />
+  if (registros.isPending || disputas.isPending || turnos.isPending || incidentes.isPending) return <Estado tipo="cargando" />
+  const error = registros.error ?? disputas.error ?? turnos.error ?? incidentes.error
+  if (error) return <Estado tipo="error" detalle={error.message} accion={<Button sm icon="refresh" onClick={() => { void registros.refetch(); void disputas.refetch(); void turnos.refetch(); void incidentes.refetch() }}>Reintentar</Button>} />
 
   const riesgos = (turnos.data ?? []).filter(t => (t.RIESGO ?? 0) > 75 && ['PUBLISHED', 'CLAIMED'].includes(t.ESTADO))
   const ver = (tipo: Filtro) => filtro === 'all' || filtro === tipo
-  const total = (ver('audit') ? registros.data!.length : 0) + (ver('disp') ? disputas.data!.length : 0) + (ver('risk') ? riesgos.length : 0)
+  const total = (ver('audit') ? registros.data!.length : 0) + (ver('disp') ? disputas.data!.length : 0) + (ver('risk') ? riesgos.length : 0) + (ver('inc') ? incidentes.data!.length : 0)
 
   return (
     <>
@@ -35,6 +37,7 @@ export function Pendientes() {
         { valor: 'audit', etiqueta: 'Auditorías', icon: 'shield' },
         { valor: 'disp', etiqueta: 'Disputas', icon: 'scale' },
         { valor: 'risk', etiqueta: 'Riesgo', icon: 'alert' },
+        { valor: 'inc', etiqueta: 'Incidentes', icon: 'bolt' },
       ]} />
       {total === 0 && <Estado tipo="vacio" titulo="La bandeja está al día" />}
 
@@ -43,6 +46,16 @@ export function Pendientes() {
       </Section>}
       {ver('disp') && disputas.data!.length > 0 && <Section title="Disputas" icon="scale">
         {disputas.data!.map(d => <Disputa key={d.ID_DISPUTA} disputa={d} />)}
+      </Section>}
+      {ver('inc') && incidentes.data!.length > 0 && <Section title="Incidentes" icon="bolt">
+        {incidentes.data!.map(i => (
+          <Card key={i.ID_INCIDENTE}>
+            <div className="row wrap"><b className="grow">{TIPOS_INCIDENTE.find(t => t[0] === i.TIPO)?.[2] ?? i.TIPO} · {i.TITULO}</b>
+              <Flag tone={i.GRAVEDAD === 'ALTA' ? 'bad' : i.GRAVEDAD === 'MEDIA' ? 'warn' : 'neu'} icon="alert">Gravedad {i.GRAVEDAD.toLowerCase()}</Flag></div>
+            <p className="sub">{i.CUIDADOR} · {fechas.completa(i.FECHA_HORA)}</p>
+            <p>{i.NOTA}</p>
+          </Card>
+        ))}
       </Section>}
       {ver('risk') && riesgos.length > 0 && <Section title="Riesgo alto" icon="alert">
         {riesgos.map(t => (
@@ -73,6 +86,8 @@ function useResolver(mensaje: string) {
 function Registro({ registro: r }: { registro: RegistroApi }) {
   const [motivo, setMotivo] = useState('')
   const accion = useResolver('Revisión guardada')
+  const [pregunta, setPregunta] = useState('')
+  const consulta = useResolver('Pregunta enviada')
   const revisar = (estado: Revision) => accion.mutate(() => revisarRegistro(r.ID_REGISTRO, estado, motivo.trim()))
   return (
     <Card>
@@ -83,6 +98,13 @@ function Registro({ registro: r }: { registro: RegistroApi }) {
         {r.ANOMALIAS.map(a => <Flag key={a.DESCRIPCION} tone="bad" icon="alert">{a.DESCRIPCION} · {a.SEVERIDAD}</Flag>)}
         {r.MEDICAMENTOS.map(m => <Flag key={m} icon="pill">{m}</Flag>)}
       </div>
+      {r.ACLARACIONES.map(a => (
+        <Note key={a.ID_ACLARACION} icon="pen">{a.PREGUNTA} — <b>{a.RESPUESTA ?? 'sin respuesta todavía'}</b></Note>
+      ))}
+      <Textarea etiqueta="Pregunta para el cuidador" rows={2} maxLength={300} value={pregunta} onChange={e => setPregunta(e.target.value)} placeholder="Pedir una aclaración al cuidador" />
+      {consulta.error && <p role="alert">{consulta.error.message}</p>}
+      <Button sm icon="send" disabled={!pregunta.trim() || consulta.isPending}
+        onClick={() => consulta.mutate(async () => { await pedirAclaracion(r.ID_REGISTRO, pregunta.trim()); setPregunta('') })}>Pedir aclaración</Button>
       {!r.PROCESADO ? <Note tone="warn" icon="clock">La IA todavía no procesa esta nota; aún no se puede revisar.</Note> : <>
         <Textarea etiqueta="Motivo de la decisión" rows={2} maxLength={120} value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Motivo de la decisión" />
         {accion.error && <p role="alert">{accion.error.message}</p>}

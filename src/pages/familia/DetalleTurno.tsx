@@ -57,6 +57,7 @@ export function DetalleTurno() {
   const mutar = accion.mutateAsync
   const acciones = (
     <>
+      {t.estado === 'DRAFT' && <Button icon="pen" onClick={() => navegar(`/familia/nuevo-turno?editar=${t.id}`)}>Editar</Button>}
       {t.estado === 'DRAFT' && <Button variante="pri" icon="send" cargando={ocupado} onClick={() => ejecutar(() => publicarTurno(t.id), 'Turno publicado', 'send')}>Publicar</Button>}
       {['DRAFT', 'PUBLISHED', 'CLAIMED'].includes(t.estado) && (
         <Button variante="danger" icon="x" onClick={() => {
@@ -103,7 +104,7 @@ export function DetalleTurno() {
             {t.tareas.map((tarea, indice) => (
               <li key={`${tarea.descripcion}-${indice}`}>
                 {tarea.descripcion} —{' '}
-                {tarea.obligatoria ? 'Obligatoria' : 'Opcional'}
+                {tarea.obligatoria ? 'Obligatoria' : 'Opcional'}{tarea.completada && ' · Hecha ✓'}
               </li>
             ))}
           </ul>

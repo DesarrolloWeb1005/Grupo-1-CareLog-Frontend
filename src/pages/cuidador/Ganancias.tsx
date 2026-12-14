@@ -5,11 +5,13 @@ import { abrirDisputaCuidador } from '../../servicios/turnoEnCurso'
 import { obtenerGananciasApi } from '../../servicios/consultas'
 import { useConsulta } from '../../lib/useConsulta'
 import { dinero } from '../../lib/pagos'
+import { ModalRetiro } from '../../components/ModalRetiro'
 import { fechas } from '../../lib/fechas'
 
 const MOTIVOS = ['La nota fue rechazada sin motivo', 'El pago está incorrecto', 'El cliente canceló sin avisar', 'Otro']
 const TIPOS: Record<string, [string, string, 'ok' | 'neu' | 'warn']> = {
   PAYOUT: ['Pago liberado', 'check', 'ok'],
+  WITHDRAWAL: ['Retiro', 'upload', 'neu'],
   PENALTY: ['Penalización', 'x', 'warn'],
   ADJUSTMENT: ['Ajuste', 'pen', 'neu'],
 }
@@ -20,6 +22,7 @@ export function Ganancias() {
   const [disputando, setDisputando] = useState<{ id: string; titulo: string } | null>(null)
   const [motivo, setMotivo] = useState(MOTIVOS[0])
   const [detalle, setDetalle] = useState('')
+  const [retirando, setRetirando] = useState(false)
   const [ultimaDisputa, setUltimaDisputa] = useState<{ ID_DISPUTA: string; ID_TURNO: string } | null>(null)
   const disputa = useMutation({
     mutationFn: () => abrirDisputaCuidador(disputando!.id, motivo, detalle),
@@ -41,7 +44,14 @@ export function Ganancias() {
 
   return (
     <>
-      <PageHeader title="Ganancias" actions={<Button icon="upload" disabled>Retiros aún no disponibles</Button>} />
+      <PageHeader title="Ganancias" actions={
+        <Button variante="pri" icon="upload" disabled={datos.SALDO <= 0} onClick={() => setRetirando(true)}>Retirar {dinero(Math.max(0, datos.SALDO))}</Button>
+      } />
+      {retirando && <ModalRetiro disponible={datos.SALDO} onCerrar={() => setRetirando(false)} onEnviado={monto => {
+        setRetirando(false)
+        toast(`Retiro de ${dinero(monto)} registrado`, 'check')
+        void consulta.refetch()
+      }} />}
       {ultimaDisputa && (
         <div role="status">
           <Note tone="ok" icon="scale">

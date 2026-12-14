@@ -18,7 +18,7 @@ import { fechas } from "../../lib/fechas";
 import type { Asiento } from "../../mocks/sistema";
 import { dinero } from "../../lib/pagos";
 
-const CUENTAS = { CLIENTE: "client_funding", ESCROW: "escrow_hold", CUIDADOR: "caregiver_payable", PLATAFORMA: "platform_revenue" };
+const CUENTAS = { CLIENTE: "client_funding", ESCROW: "escrow_hold", CUIDADOR: "caregiver_payable", PLATAFORMA: "platform_revenue", BANCO: "bank_payout" };
 
 function aAsiento(a: AsientoApi): Asiento {
   const mala = a.TIPO === "PENALTY";

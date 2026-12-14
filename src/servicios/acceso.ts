@@ -10,6 +10,7 @@ export function autenticar(CORREO: string, password: string) {
 export function registrar(datos: {
   CORREO: string; password: string; ROL: 'CLIENTE' | 'CUIDADOR'
   PRIMER_NOMBRE: string; PRIMER_APELLIDO: string
+  TOKEN_INVITACION?: string
 }) {
   return api<UsuarioApi>('/auth/register', { method: 'POST', publico: true, body: datos })
 }
