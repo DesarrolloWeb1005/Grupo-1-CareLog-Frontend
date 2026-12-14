@@ -5,6 +5,7 @@ import { listarTrabajosIa, type EstadoTrabajo } from '../../servicios/trabajosIa
 import { useAsync } from '../../lib/useAsync'
 import { ejecutarLiberacion, obtenerColas, reintentarTrabajo } from '../../servicios/sistema'
 import { useState } from 'react'
+import { AccionPorId } from './AccionPorId'
 
 const etiquetas: Record<EstadoTrabajo, string> = {
   EN_COLA: 'En cola', PROCESANDO: 'Procesando', COMPLETADO: 'Completado', FALLIDO: 'Fallido',
@@ -53,6 +54,20 @@ export function Colas() {
         </Card>
       ))}
       {!!consulta.data?.trabajos.length && <p className="sub">Se muestran hasta los últimos 50 trabajos.</p>}
+      <details open={consulta.isError || undefined}>
+        <summary>Reintentar por ID</summary>
+        <AccionPorId titulo="Reintentar trabajo de IA" campo="ID del trabajo de IA" icono="refresh"
+          ayuda="Usa el ID que recibe el cuidador al cerrar la visita si el trabajo fallido no aparece en la lista."
+          ejecutar={async id => {
+            try {
+              const trabajo = await reintentarTrabajo(id)
+              return `Trabajo ${trabajo.trabajoId} · ${etiquetas[trabajo.estado]}`
+            } finally {
+              void cliente.invalidateQueries({ queryKey: clave })
+            }
+          }}
+        />
+      </details>
       <OtrasColas />
     </>
   )
