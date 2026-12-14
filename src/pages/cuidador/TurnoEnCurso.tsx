@@ -156,6 +156,10 @@ function VerificarTurno({ id, guardado, usuario, otroEnCurso }: { id: string; gu
         {!terminado && <>
           <div className="row" style={{ margin: '12px 0' }}>
             <Button icon="pin" cargando={esperaGps.isPending} disabled={esperaGps.isPending || verificar.isPending} onClick={() => esperaGps.mutate()}>Obtener ubicación GPS</Button>
+            <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${domicilio.lat},${domicilio.lng}`}
+              target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
+              <Icon name="pin" size="s" />Abrir en Google Maps
+            </a>
             {distancia !== null && <span>{Math.round(distancia)} m del domicilio</span>}
           </div>
           {esperaGps.error && <p role="alert">{esperaGps.error.message}</p>}
