@@ -1,29 +1,23 @@
 import { useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Button, Estado, Flag, IGrid, Icon, Input, Modal, PageHeader, useToast } from '../../components/ui'
-import { useSesion } from '../../context/SesionContext'
+import { useConsulta } from '../../lib/useConsulta'
+import { listarMisCertificaciones } from '../../servicios/consultas'
 import { ErrorApi } from '../../lib/errores'
 import { listarCertificaciones, subirCertificacion, type CertificacionCatalogo } from '../../servicios/turnoEnCurso'
 
-type Solicitud = Awaited<ReturnType<typeof subirCertificacion>>
-
 export function Certificaciones() {
   const toast = useToast()
-  const cliente = useQueryClient()
-  const { sesion } = useSesion()
-  const key = ['certificaciones-enviadas', sesion?.usuario.id]
+  const mias = useConsulta('mis-certificaciones', listarMisCertificaciones, 30_000)
   const catalogo = useQuery({ queryKey: ['catalogo-certificaciones'], queryFn: ({ signal }) => listarCertificaciones(signal) })
-  const { data: enviadas } = useQuery<Solicitud[]>({ queryKey: key, queryFn: async () => [], initialData: [], staleTime: Infinity, gcTime: Infinity })
   const [seleccion, setSeleccion] = useState<CertificacionCatalogo | null>(null)
   const [documento, setDocumento] = useState('')
   const [emision, setEmision] = useState('')
   const [vencimiento, setVencimiento] = useState('')
   const solicitud = useMutation({
     mutationFn: subirCertificacion,
-    onSuccess: (registro) => {
-      if (cliente.getQueryState(key)) {
-        cliente.setQueryData<Solicitud[]>(key, anteriores => [...(anteriores ?? []), registro])
-      }
+    onSuccess: () => {
+      void mias.refetch()
       toast('Certificación enviada para verificación', 'check')
       setSeleccion(null)
     },
@@ -61,13 +55,15 @@ export function Certificaciones() {
       ) : (
         <IGrid min={200}>
           {catalogo.data.map(cert => {
-            const solicitudEnviada = enviadas.find(registro => registro.ID_CERTIFICACION === cert.ID_CERTIFICACION)
+            const solicitudEnviada = mias.data?.find(registro => registro.ID_CERTIFICACION === cert.ID_CERTIFICACION)
             return (
             <div key={cert.ID_CERTIFICACION} className="icard col center">
               <span className="ti neu"><Icon name="award" size="xl" /></span>
               <div><b>{cert.NOMBRE}</b>{cert.DESCRIPCION && <p className="sub">{cert.DESCRIPCION}</p>}</div>
               {solicitudEnviada
-                ? <><Flag tone="warn" icon="clock">Solicitud enviada</Flag><div className="sub">ID de la solicitud <code style={{ overflowWrap: 'anywhere' }}>{solicitudEnviada.ID_CUIDADOR_CERT}</code></div></>
+                ? solicitudEnviada.VERIFICADA
+                  ? <Flag tone="ok" icon="check">Verificada</Flag>
+                  : <Flag tone="warn" icon="clock">En revisión de la agencia</Flag>
                 : <Button sm icon="plus" onClick={() => abrir(cert)}>Registrar certificación</Button>}
             </div>
             )

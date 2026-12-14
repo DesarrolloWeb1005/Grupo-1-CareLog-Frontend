@@ -1,50 +1,43 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Bar, Button, Chip, Estado, IGrid, Meta, PageHeader, StateBadge, Icon } from '../../components/ui'
-import { listarEnVivo } from '../../servicios/agencia'
+import { listarTurnosApi } from '../../servicios/consultas'
+import { useConsulta } from '../../lib/useConsulta'
 import { colorRiesgo, textoRiesgo } from '../../lib/riesgo'
-import { useAsync } from '../../lib/useAsync'
+import { fechas, iconoDeTurno } from '../../lib/fechas'
 import type { EstadoTurno } from '../../lib/estados'
 
-const FILTROS: ['all' | EstadoTurno, string][] = [['all', 'Todos'], ['IN_PROGRESS', 'En curso'], ['CLAIMED', 'Asignado'], ['PUBLISHED', 'Sin cuidador']]
+const FILTROS: ['all' | EstadoTurno, string][] = [['all', 'Todos'], ['IN_PROGRESS', 'En curso'], ['CLAIMED', 'Asignado'], ['PUBLISHED', 'Sin cuidador'], ['COMPLETED', 'Completado']]
 
-/** Turnos del día con su riesgo, ordenados de mayor a menor. Se refresca cada 30 s. */
+/** Todos los turnos, con o sin cuidador, los de mayor riesgo primero. Se refresca cada 30 s. */
 export function EnVivo() {
-  const { datos, cargando, error, recargar } = useAsync(listarEnVivo)
+  const consulta = useConsulta('agencia-turnos', listarTurnosApi, 30_000)
   const [filtro, setFiltro] = useState<'all' | EstadoTurno>('all')
-
-  useEffect(() => {
-    const t = window.setInterval(recargar, 30000)
-    return () => window.clearInterval(t)
-  }, [recargar])
-
-  const visibles = useMemo(
-    () => (datos ?? []).filter((t) => filtro === 'all' || t.estado === filtro).sort((a, b) => b.riesgo - a.riesgo),
-    [datos, filtro],
-  )
+  const visibles = (consulta.data ?? [])
+    .filter(t => filtro === 'all' || t.ESTADO === filtro)
+    .sort((a, b) => (b.RIESGO ?? -1) - (a.RIESGO ?? -1))
 
   return (
     <>
       <PageHeader title="En vivo" actions={<div className="chips">{FILTROS.map(([k, l]) => <Chip key={k} activo={filtro === k} onClick={() => setFiltro(k)}>{l}</Chip>)}</div>} />
-      <p className="sub">Turnos de ejemplo.</p>
-      {!datos && cargando ? <Estado tipo="cargando" /> : error && !datos ? (
-        <Estado tipo="error" detalle={error} accion={<Button sm icon="refresh" onClick={recargar}>Reintentar</Button>} />
+      {consulta.isPending ? <Estado tipo="cargando" /> : consulta.error ? (
+        <Estado tipo="error" detalle={consulta.error.message} accion={<Button sm icon="refresh" onClick={() => void consulta.refetch()}>Reintentar</Button>} />
       ) : visibles.length === 0 ? (
         <Estado tipo="vacio" titulo="No hay turnos con ese filtro" />
       ) : (
         <IGrid min={270}>
-          {visibles.map((t) => (
-            <div key={t.id} className="icard col">
+          {visibles.map(t => (
+            <div key={t.ID_TURNO} className="icard col">
               <span className="row" style={{ width: '100%' }}>
-                <span className="ti ok"><Icon name={t.icono} size="l" /></span>
-                <span className="grow"><b>{t.paciente}</b><span className="sub" style={{ display: 'block' }}>{t.id}</span></span>
-                <StateBadge estado={t.estado} />
+                <span className="ti ok"><Icon name={iconoDeTurno(t.TITULO)} size="l" /></span>
+                <span className="grow"><b>{t.PACIENTE}</b><span className="sub" style={{ display: 'block' }}>{t.TITULO}</span></span>
+                <StateBadge estado={t.ESTADO} />
               </span>
-              <span className="meta" style={{ margin: 0 }}><Meta icon="clock">{t.hora}</Meta><Meta icon="user">{t.cuidador}</Meta></span>
-              <span className="row" style={{ width: '100%', gap: 8 }}>
+              <span className="meta" style={{ margin: 0 }}><Meta icon="clock">{fechas.completa(t.FECHA_HORA_INICIO)}</Meta><Meta icon="user">{t.CUIDADOR ?? 'Sin cuidador'}</Meta></span>
+              {t.RIESGO !== null && <span className="row" style={{ width: '100%', gap: 8 }}>
                 <span className="sub">Riesgo</span>
-                <span className="grow"><Bar value={t.riesgo} color={colorRiesgo(t.riesgo)} /></span>
-                <b style={{ fontSize: '.8125rem', color: textoRiesgo(t.riesgo) }}>{t.riesgo}</b>
-              </span>
+                <span className="grow"><Bar value={t.RIESGO} color={colorRiesgo(t.RIESGO)} /></span>
+                <b style={{ fontSize: '.8125rem', color: textoRiesgo(t.RIESGO) }}>{t.RIESGO}</b>
+              </span>}
             </div>
           ))}
         </IGrid>

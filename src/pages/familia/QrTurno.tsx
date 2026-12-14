@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
 import { Bar, Button, Card, Estado, Flag, Icon, Note, PageHeader } from '../../components/ui'
 import { QRCodeSVG } from 'qrcode.react'
-import { esEjemplo, explicarConflictoTurno, generarQr, obtenerTurno } from '../../servicios/turnos'
+import { explicarConflictoTurno, generarQr, obtenerTurno } from '../../servicios/turnos'
 import { useFamiliaQuery } from './useFamiliaQuery'
 
 const VIGENCIA = 300
@@ -47,7 +47,7 @@ function GeneradorQr({ id }: { id: string }) {
   const volver = () => navegar(`/familia/turnos/${id}`)
   if (turno.cargando) return <Estado tipo="cargando" />
   if (turno.error || !turno.datos) return <Estado tipo="error" detalle={turno.error ?? undefined} accion={<Button sm onClick={volver}>Volver</Button>} />
-  if (esEjemplo(id) || !['PUBLISHED', 'CLAIMED', 'IN_PROGRESS'].includes(turno.datos.estado))
+  if (!['CLAIMED', 'IN_PROGRESS'].includes(turno.datos.estado))
     return <Estado tipo="vacio" titulo="El QR requiere un turno asignado o en curso" accion={<Button sm onClick={volver}>Volver al turno</Button>} />
 
   const expirado = restante <= 0 && !!token

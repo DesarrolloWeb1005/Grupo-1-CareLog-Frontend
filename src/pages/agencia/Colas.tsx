@@ -1,10 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Estado, Flag, IGrid, Icon, Meta, Note, PageHeader, Section, Stats, Tile, useToast } from '../../components/ui'
+import { Button, Card, Estado, Flag, Note, PageHeader } from '../../components/ui'
 import { useSesion } from '../../context/SesionContext'
 import { listarTrabajosIa, type EstadoTrabajo } from '../../servicios/trabajosIa'
-import { useAsync } from '../../lib/useAsync'
-import { ejecutarLiberacion, obtenerColas, reintentarTrabajo } from '../../servicios/sistema'
-import { useState } from 'react'
+import { reintentarTrabajo } from '../../servicios/sistema'
 import { AccionPorId } from './AccionPorId'
 
 const etiquetas: Record<EstadoTrabajo, string> = {
@@ -68,59 +66,6 @@ export function Colas() {
           }}
         />
       </details>
-      <OtrasColas />
     </>
-  )
-}
-
-function OtrasColas() {
-  const toast = useToast()
-  const { datos, cargando, error, recargar } = useAsync(obtenerColas)
-  const [ejecutando, setEjecutando] = useState(false)
-
-  async function liberar() {
-    setEjecutando(true)
-    try {
-      const resultado = await ejecutarLiberacion()
-      toast(`${resultado.liberados} liberados en la simulación`)
-    } finally {
-      setEjecutando(false)
-    }
-  }
-
-  return (
-    <Section title="Otras colas" icon="list">
-      <p className="sub">Datos de ejemplo de las colas de pagos, riesgo y avisos.</p>
-      {cargando && <Estado tipo="cargando" />}
-      {error && <Estado tipo="error" detalle={error} accion={<Button sm onClick={recargar}>Reintentar</Button>} />}
-      {datos && (
-        <>
-          <IGrid min={200}>
-            {datos.colas.filter(cola => cola.nombre !== 'shift-check-out').map(cola => (
-              <div key={cola.nombre} className="icard col">
-                <span className="row">
-                  <span className="ti ok"><Icon name={cola.icono} size="l" /></span>
-                  <b className="mono grow">{cola.nombre}</b>
-                  <Flag tone={cola.fallidos ? 'bad' : 'ok'}>{cola.fallidos}</Flag>
-                </span>
-                <span className="meta"><Meta icon="clock">{cola.espera} en espera</Meta><Meta icon="activity">{cola.activos} activos</Meta></span>
-              </div>
-            ))}
-          </IGrid>
-          <Section title="Liberación de pagos" icon="clock">
-            <Card>
-              <Stats cols3>
-                <Tile icon="clock" value={datos.liberacion.frecuencia} label="frecuencia" tone="neu" />
-                <Tile icon="check" value={datos.liberacion.liberados} label="liberados 08:00" />
-                <Tile icon="cal" value={datos.liberacion.proxima} label="próxima" tone="neu" />
-              </Stats>
-              <Button icon="bolt" cargando={ejecutando} disabled={ejecutando} onClick={() => void liberar()}>
-                Simular liberación
-              </Button>
-            </Card>
-          </Section>
-        </>
-      )}
-    </Section>
   )
 }

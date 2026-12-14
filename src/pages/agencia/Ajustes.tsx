@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, Card, Icon, PageHeader, Section, Stats, Switch, Tile } from '../../components/ui'
-import { obtenerReglas } from '../../servicios/sistema'
+import { REGLAS } from '../../mocks/sistema'
 import { useSesion } from '../../context/SesionContext'
 import { useTema } from '../../context/TemaContext'
 
@@ -15,8 +15,8 @@ export function Ajustes() {
   return (
     <>
       <PageHeader title="Ajustes" />
-      <Section title="Reglas de ejemplo" icon="settings">
-        <Stats>{obtenerReglas().map(([icono, valor, etiqueta, tono]) => <Tile key={etiqueta} icon={icono} value={valor} label={etiqueta} tone={tono} />)}</Stats>
+      <Section title="Reglas del sistema" icon="settings">
+        <Stats>{REGLAS.map(([icono, valor, etiqueta, tono]) => <Tile key={etiqueta} icon={icono} value={valor} label={etiqueta} tone={tono} />)}</Stats>
       </Section>
       <Section title="Cuenta" icon="user">
         <Card>

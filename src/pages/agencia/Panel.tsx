@@ -1,65 +1,64 @@
 import { useNavigate } from 'react-router'
 import { Button, Card, Estado, IGrid, IconCard, Icon, PageHeader, Section, Stats, Tile } from '../../components/ui'
-import { obtenerPanel, usePendientes } from '../../servicios/agencia'
-import { useAsync } from '../../lib/useAsync'
-import { contarPendientes, tonoPendiente } from '../../lib/pendientes'
+import { listarTurnosApi, resumenAgencia } from '../../servicios/consultas'
+import { useConsulta } from '../../lib/useConsulta'
 import { dinero } from '../../lib/pagos'
-import { useBandejaAgencia } from '../../servicios/pendientesApi'
+import { fechas } from '../../lib/fechas'
+import type { EstadoTurno } from '../../lib/estados'
+
+const RESUMEN: [EstadoTurno, string, string, string][] = [
+  ['PUBLISHED', 'send', 'Publicado', 'var(--line-2)'],
+  ['CLAIMED', 'user', 'Asignado', 'var(--acc-2)'],
+  ['IN_PROGRESS', 'pin', 'En curso', 'var(--acc)'],
+  ['COMPLETED', 'check', 'Completado', 'var(--pri-text)'],
+  ['SETTLED', 'dollar', 'Pagado', 'var(--text)'],
+]
 
 export function Panel() {
   const navegar = useNavigate()
-  const panel = useAsync(obtenerPanel)
-  const pendientes = usePendientes()
-  const { pendientes: bandeja } = useBandejaAgencia()
+  const panel = useConsulta('agencia-resumen', resumenAgencia, 30_000)
+  const turnos = useConsulta('agencia-turnos', listarTurnosApi, 30_000)
 
-  if (panel.cargando) return <Estado tipo="cargando" />
-  if (panel.error || !panel.datos) return <Estado tipo="error" detalle={panel.error ?? undefined} accion={<Button sm icon="refresh" onClick={panel.recargar}>Reintentar</Button>} />
+  if (panel.isPending || turnos.isPending) return <Estado tipo="cargando" />
+  const error = panel.error ?? turnos.error
+  if (error || !panel.data || !turnos.data) return <Estado tipo="error" detalle={error?.message} accion={<Button sm icon="refresh" onClick={() => { void panel.refetch(); void turnos.refetch() }}>Reintentar</Button>} />
 
-  const conteo = contarPendientes(pendientes)
-  const ir = (filtro: string, id?: string) => navegar('/agencia/pendientes', { state: { filtro, id } })
-  const urgentes = pendientes.slice(0, 4)
+  const riesgos = turnos.data.filter(t => (t.RIESGO ?? 0) > 75 && ['PUBLISHED', 'CLAIMED'].includes(t.ESTADO))
+  const ir = (filtro: string) => navegar('/agencia/pendientes', { state: { filtro } })
 
   return (
     <>
       <PageHeader title="Panel" />
-      <Section title="Bandeja de esta sesión" icon="inbox">
-        <Stats>
-          <Tile icon="shield" value={bandeja.filter(p => p.tipo === 'registro').length} label="registros de cuidado" onClick={() => ir('all')} />
-          <Tile icon="scale" value={bandeja.filter(p => p.tipo === 'disputa').length} label="disputas" onClick={() => ir('all')} />
-        </Stats>
-      </Section>
-      <p className="sub">Resumen de la agencia con datos de ejemplo.</p>
-
       <Card tint hero>
         <div className="row">
           <span className="ti ok"><Icon name="lock" size="xl" /></span>
-          <div className="grow"><div className="sub">Dinero bloqueado</div><div className="big">{dinero(panel.datos.bloqueado)}</div></div>
+          <div className="grow"><div className="sub">Dinero bloqueado</div><div className="big">{dinero(panel.data.BLOQUEADO)}</div></div>
           <Button variante="pri" icon="inbox" onClick={() => ir('all')}>Ver bandeja</Button>
         </div>
       </Card>
 
       <Section title="Por revisar" icon="inbox">
         <Stats>
-          <Tile icon="shield" value={conteo.audit} label="auditorías" tone="warn" onClick={() => ir('audit')} />
-          <Tile icon="scale" value={conteo.disp} label="disputas" tone="warn" onClick={() => ir('disp')} />
-          <Tile icon="alert" value={conteo.risk} label="alertas de riesgo" tone="warn" onClick={() => ir('risk')} />
-          <Tile icon="cpu" value={panel.datos.trabajosFallidos} label="trabajo fallido" tone="bad" onClick={() => navegar('/agencia/colas')} />
+          <Tile icon="shield" value={panel.data.AUDITORIAS} label="auditorías" tone="warn" onClick={() => ir('audit')} />
+          <Tile icon="scale" value={panel.data.DISPUTAS} label="disputas" tone="warn" onClick={() => ir('disp')} />
+          <Tile icon="alert" value={riesgos.length} label="alertas de riesgo" tone="warn" onClick={() => ir('risk')} />
+          <Tile icon="cpu" value={panel.data.TRABAJOS_FALLIDOS} label="trabajos fallidos" tone="bad" onClick={() => navegar('/agencia/colas')} />
         </Stats>
       </Section>
 
-      <Section title={`Hoy · ${panel.datos.turnosHoy} turnos`} icon="activity" action={<Button variante="ghost" sm onClick={() => navegar('/agencia/en-vivo')}>En vivo <Icon name="chev" size="s" /></Button>}>
+      <Section title={`Hoy · ${panel.data.TURNOS_HOY} turnos`} icon="activity" action={<Button variante="ghost" sm onClick={() => navegar('/agencia/en-vivo')}>En vivo <Icon name="chev" size="s" /></Button>}>
         <Card>
-          <div className="stackbar">{panel.datos.resumen.map(({ etiqueta, cantidad, color }) => <i key={etiqueta} style={{ flex: cantidad, background: color }} />)}</div>
+          <div className="stackbar">{RESUMEN.map(([estado, , , color]) => <i key={estado} style={{ flex: panel.data.POR_ESTADO[estado] ?? 0, background: color }} />)}</div>
           <div style={{ marginTop: 16 }}>
-            <Stats>{panel.datos.resumen.map(({ icono, cantidad, etiqueta }) => <Tile key={etiqueta} icon={icono} value={cantidad} label={etiqueta} />)}</Stats>
+            <Stats>{RESUMEN.map(([estado, icono, etiqueta]) => <Tile key={estado} icon={icono} value={panel.data.POR_ESTADO[estado] ?? 0} label={etiqueta} />)}</Stats>
           </div>
         </Card>
       </Section>
 
-      <Section title="Urgente" icon="bolt">
-        {urgentes.length === 0 ? <Estado tipo="vacio" titulo="Nada urgente" detalle="La bandeja está al día." /> : (
+      <Section title="Riesgo alto" icon="bolt">
+        {riesgos.length === 0 ? <Estado tipo="vacio" titulo="Sin turnos en riesgo" /> : (
           <IGrid min={300}>
-            {urgentes.map((p) => <IconCard key={p.id} icon={p.icono} tone={tonoPendiente(p)} title={p.titulo} sub={`${p.id} · ${p.hace}`} onClick={() => ir(p.tipo, p.id)} right={<b>{dinero(p.monto)}</b>} />)}
+            {riesgos.map(t => <IconCard key={t.ID_TURNO} icon="alert" tone="bad" title={`${t.TITULO} · ${t.PACIENTE}`} sub={`${fechas.completa(t.FECHA_HORA_INICIO)} · riesgo ${t.RIESGO}`} onClick={() => ir('risk')} />)}
           </IGrid>
         )}
       </Section>
