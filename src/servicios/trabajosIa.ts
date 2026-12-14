@@ -12,7 +12,3 @@ type TrabajoIa = {
 export function listarTrabajosIa(signal?: AbortSignal) {
   return api<{ trabajos: TrabajoIa[]; procesamientoAutomatico: boolean }>('/care-records/ai-jobs', { signal })
 }
-
-export function reintentarTrabajo(id: string) {
-  return api<{ trabajoId: string; registroId: string; estado: 'EN_COLA' }>(`/care-records/ai-jobs/${id}/retry`, { method: 'POST' })
-}

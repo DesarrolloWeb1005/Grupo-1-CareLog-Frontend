@@ -13,6 +13,7 @@ import {
   Note,
   NumberStepper,
   PageHeader,
+  Tabs,
   Textarea,
   useToast,
 } from "../../components/ui";
@@ -24,8 +25,12 @@ import { useFamiliaQuery } from "./useFamiliaQuery";
 import { AvisoMetodoPago } from "./AvisoMetodoPago";
 import { calcularPago, dinero } from "../../lib/pagos";
 import { horarioHonduras, hoyHonduras } from "../../lib/fechaTurno";
-import { TARIFA_POR_TIPO, TAREAS } from "../../config/cuidados";
-import type { TareaTurno } from "../../mocks/turnos";
+import {
+  CATEGORIAS,
+  TARIFA_POR_TIPO,
+  TAREAS,
+  type TareaTurno,
+} from "../../mocks/turnos";
 
 const URGENCIAS: [number, string][] = [
   [0, "Normal"],
@@ -46,6 +51,7 @@ export function NuevoTurno() {
   const { state } = useLocation() as {
     state: { tipo?: string } | null;
   };
+  const [para, setPara] = useState("Mamá");
   const [tipo, setTipo] = useState(state?.tipo ?? "Adulto mayor");
   const [fecha, setFecha] = useState<Date>(() => hoyHonduras());
   const [hora, setHora] = useState("09:00");
@@ -134,6 +140,24 @@ export function NuevoTurno() {
 
     return {
       tipo,
+      icono: CATEGORIAS.find((c) => c[0] === tipo)![1],
+      para,
+
+      diaSemana: fecha
+        .toLocaleDateString("es-HN", {
+          weekday: "short",
+        })
+        .replace(".", ""),
+
+      dia: String(fecha.getDate()),
+      mes: fecha
+        .toLocaleDateString("es-HN", {
+          month: "short",
+        })
+        .replace(".", ""),
+
+      inicio: hora,
+      horas,
       tarifa: TARIFA_POR_TIPO[tipo],
       bono,
       inicioISO: horario.inicioISO,
@@ -201,7 +225,22 @@ export function NuevoTurno() {
         <div className="grow split">
           <div>
             <Label icon="user">Para quién</Label>
-            <p>{perfil.datos?.NOMBRE_PACIENTE ?? "Perfil de familia"}</p>
+            <Tabs
+              valor={para}
+              onChange={setPara}
+              opciones={[
+                {
+                  valor: "Mamá",
+                  etiqueta: "Mamá",
+                  icon: "user",
+                },
+                {
+                  valor: "Papá",
+                  etiqueta: "Papá",
+                  icon: "user",
+                },
+              ]}
+            />
           </div>
 
           <div>
@@ -404,7 +443,7 @@ export function NuevoTurno() {
         <Label icon="check">Resumen del turno</Label>
 
         <div>
-          <b>{tipo}</b>{perfil.datos && <> para {perfil.datos.NOMBRE_PACIENTE}</>}
+          <b>{tipo}</b> para {para}
         </div>
 
         <div className="sub">

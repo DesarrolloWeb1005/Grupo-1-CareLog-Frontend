@@ -2,16 +2,16 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, Chip, Estado, IGrid, PageHeader, Tabs } from '../../components/ui'
 import { TarjetaTurno } from './componentes'
-import { listarTurnos } from '../../servicios/turnos'
+import { listarCuidadores, listarTurnos } from '../../servicios/turnos'
 import { useFamiliaQuery } from './useFamiliaQuery'
-import { CATEGORIAS } from '../../config/cuidados'
-import type { Pestana } from '../../mocks/turnos'
+import { CATEGORIAS, type Pestana } from '../../mocks/turnos'
 
 export function Turnos() {
   const navegar = useNavigate()
   const [pestana, setPestana] = useState<Pestana>('next')
   const [tipos, setTipos] = useState<string[]>([])
   const turnos = useFamiliaQuery('turnos', listarTurnos)
+  const cuidadores = useFamiliaQuery('cuidadores', listarCuidadores)
 
   const visibles = useMemo(
     () => (turnos.datos ?? []).filter((t) => t.pestana === pestana && (tipos.length === 0 || tipos.includes(t.tipo))),
@@ -45,7 +45,7 @@ export function Turnos() {
         <Estado tipo="vacio" titulo="No hay turnos aquí" detalle="Cambia de pestaña o quita los filtros." />
       ) : (
         <IGrid min={270}>
-          {visibles.map((t) => <TarjetaTurno key={t.id} turno={t} />)}
+          {visibles.map((t) => <TarjetaTurno key={t.id} turno={t} cuidador={cuidadores.datos?.find((c) => c.id === t.cuidadorId)} />)}
         </IGrid>
       )}
     </>

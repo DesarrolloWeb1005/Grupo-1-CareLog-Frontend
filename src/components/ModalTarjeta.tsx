@@ -47,7 +47,7 @@ export function ModalTarjeta({ abierto, onCerrar, onGuardado }: Props) {
     }}>
       <form className="issue50-form" onSubmit={enviar}>
         <label>Token del proveedor
-          <Input etiqueta="Token del proveedor" value={token}
+          <Input etiqueta="Token del proveedor" placeholder="tok_test_visa" value={token}
             onChange={e => setToken(e.target.value)} error={error} autoComplete="off" maxLength={100} />
         </label>
         <label>Últimos cuatro dígitos (opcional)

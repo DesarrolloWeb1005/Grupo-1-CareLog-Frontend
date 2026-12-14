@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Estado, IGrid, Icon, Modal, Note, PageHeader, Section, StateBadge, Textarea, useToast } from '../../components/ui'
-import { listarAsignados, soltarTurno, type AsignacionCuidador } from '../../servicios/cuidador'
+import { Button, Estado, IGrid, Icon, Meta, Modal, Note, PageHeader, Section, StateBadge, Stats, Textarea, Tile, useToast } from '../../components/ui'
+import { listarAsignados, obtenerSemana, soltarTurno, type AsignacionCuidador } from '../../servicios/cuidador'
 import { useSesion } from '../../context/SesionContext'
 import { ErrorApi } from '../../lib/errores'
+import { dinero } from '../../lib/pagos'
 
 /** Agenda semanal + turnos asignados con la acción Soltar (cancelar). Steve (S3): `POST /shifts/cancel`. */
 export function Agenda() {
@@ -13,7 +14,8 @@ export function Agenda() {
   const { sesion } = useSesion()
   const cliente = useQueryClient()
   const queryKey = ['agenda-cuidador', sesion?.usuario.id]
-  const asignados = useQuery({ queryKey, queryFn: ({ signal }) => listarAsignados(signal) })
+  const semana = useQuery({ queryKey: ['semana-ejemplo'], queryFn: obtenerSemana })
+  const asignados = useQuery({ queryKey, queryFn: listarAsignados })
   const [soltando, setSoltando] = useState<AsignacionCuidador | null>(null)
   const [motivo, setMotivo] = useState('')
   const cancelar = useMutation({
@@ -26,9 +28,9 @@ export function Agenda() {
     },
   })
 
-  if (asignados.isPending) return <Estado tipo="cargando" />
-  if (asignados.error || !asignados.data)
-    return <Estado tipo="error" detalle={asignados.error?.message} accion={<Button sm icon="refresh" onClick={() => void asignados.refetch()}>Reintentar</Button>} />
+  if (semana.isPending || asignados.isPending) return <Estado tipo="cargando" />
+  if (semana.error || asignados.error || !semana.data || !asignados.data)
+    return <Estado tipo="error" detalle={(semana.error ?? asignados.error)?.message} accion={<Button sm icon="refresh" onClick={() => { void semana.refetch(); void asignados.refetch() }}>Reintentar</Button>} />
   const ocupada = cancelar.isPending
   const errorCancelar = cancelar.error instanceof ErrorApi && cancelar.error.status === 409
     ? `El turno cambió o ya no permite cancelar. ${cancelar.error.message}`
@@ -36,7 +38,25 @@ export function Agenda() {
 
   return (
     <>
-      <PageHeader title="Agenda" />
+      <PageHeader
+        title="Agenda"
+        actions={<b>Semana de ejemplo</b>}
+      />
+
+      <div className="week">
+        {semana.data.map((d) => (
+          <div key={d.numero} className={`wd ${d.hoy ? 'today' : ''}`}>
+            <h4><span>{d.diaSemana}</span><b style={{ color: 'var(--text)', fontSize: '1.1rem' }}>{d.numero}</b></h4>
+            {d.bloques.map((b) => (
+              <div key={b.turnoId} className={`blk ${b.enCurso ? 'live' : ''}`} role="button" tabIndex={0} onClick={() => navegar(b.enCurso ? '/cuidador/en-curso' : '/cuidador/hoy')} onKeyDown={(e) => e.key === 'Enter' && navegar(b.enCurso ? '/cuidador/en-curso' : '/cuidador/hoy')}>
+                <b>{b.paciente}</b>
+                <Meta icon="clock">{b.hora}</Meta>
+                <div style={{ marginTop: 6 }}><Icon name={b.icono} size="s" /></div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
 
       <Section title="Asignados" icon="check">
         {asignados.data.length === 0 ? <Estado tipo="vacio" titulo="No tienes turnos asignados" /> : (
@@ -44,10 +64,10 @@ export function Agenda() {
             {asignados.data.map((a) => (
               <div key={a.id} className="icard">
                 <span className={`ti ${a.soltado ? 'bad' : 'ok'}`}><Icon name={a.icono} size="l" /></span>
-                <span className="grow"><b>{a.paciente}</b><span className="sub" style={{ display: 'block' }}>{a.diaSemana} {a.dia} · {a.horario}</span></span>
+                <span className="grow"><b>{a.paciente}</b><span className="sub" style={{ display: 'block' }}>{a.diaSemana} {a.dia} · {a.horario}{a.ejemplo ? ' · Ejemplo' : ''}</span></span>
                 <StateBadge estado={a.estado} />
-                {['CLAIMED', 'IN_PROGRESS'].includes(a.estado) && <Button sm onClick={() => navegar(`/cuidador/en-curso?turno=${a.id}`)}>Abrir turno</Button>}
-                {a.estado === 'CLAIMED' && <Button sm variante="danger" icon="x" onClick={() => {
+                {!a.ejemplo && ['CLAIMED', 'IN_PROGRESS'].includes(a.estado) && <Button sm onClick={() => navegar(`/cuidador/en-curso?turno=${a.id}`)}>Abrir turno</Button>}
+                {!a.ejemplo && a.estado === 'CLAIMED' && <Button sm variante="danger" icon="x" onClick={() => {
                   setMotivo('')
                   cancelar.reset()
                   setSoltando(a)
@@ -56,6 +76,14 @@ export function Agenda() {
             ))}
           </IGrid>
         )}
+      </Section>
+
+      <Section title="Resumen de ejemplo" icon="activity">
+        <Stats>
+          <Tile icon="cal" value="3" label="turnos" />
+          <Tile icon="clock" value="12 h" label="programadas" />
+          <Tile icon="dollar" value={dinero(1260)} label="estimado" />
+        </Stats>
       </Section>
 
       <Modal abierto={!!soltando} titulo="Soltar turno" subtitulo={soltando?.paciente} icono="x" onCerrar={() => { if (!ocupada) setSoltando(null) }}>

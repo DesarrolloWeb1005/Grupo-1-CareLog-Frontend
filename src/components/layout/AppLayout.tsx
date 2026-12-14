@@ -36,6 +36,10 @@ export function AppLayout() {
             >
               <Icon name="menu" />
             </button>
+            <label className="search">
+              <Icon name="search" size="s" />
+              <input placeholder="Buscar turnos, cuidadores…" aria-label="Buscar" />
+            </label>
             <span className="grow" />
             <button
               type="button"

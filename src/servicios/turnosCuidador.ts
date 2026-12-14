@@ -1,13 +1,4 @@
 import type { EstadoTurno } from '../lib/estados'
-import { api } from './api'
-
-export function consultarTurnosCuidador(signal?: AbortSignal) {
-  return api<TurnoCuidadorApi[]>('/shifts', { signal })
-}
-
-export function consultarTurnoCuidador(id: string, signal?: AbortSignal) {
-  return api<TurnoCuidadorApi>(`/shifts/${encodeURIComponent(id)}`, { signal })
-}
 
 /** Datos confirmados por una acción del API; no hay consulta de turnos propios. */
 export interface TurnoCuidadorApi {
