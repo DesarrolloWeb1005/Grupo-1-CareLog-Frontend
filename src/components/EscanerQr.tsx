@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { Button, Modal, Note } from "./ui";
+import { leerQrDeImagen } from "../lib/leerQr";
 
 interface EscanerQrProps {
   abierto: boolean;
@@ -14,15 +15,16 @@ function mensajeCamara(error: unknown): string {
     error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
   if (/NotAllowed|PermissionDenied|denied|permission/i.test(mensaje)) {
-    return "Permiso de cámara denegado. Permití el acceso desde el navegador e intentá nuevamente.";
+    return "El navegador tiene bloqueada la cámara. Tocá el ícono junto a la dirección, permití la cámara y reintentá.";
   }
 
-  if (/NotFound|not found|no camera|no video|device/i.test(mensaje)) {
-    return "No se encontró ninguna cámara disponible en este dispositivo.";
-  }
-
+  // Antes que "no encontrada": el error de cámara ocupada también menciona "device".
   if (/NotReadable|in use|could not start/i.test(mensaje)) {
-    return "La cámara está ocupada por otra aplicación. Cerrala e intentá nuevamente.";
+    return "La cámara está ocupada por otra aplicación o pestaña. Cerrala e intentá nuevamente.";
+  }
+
+  if (/NotFound|not found|no camera|no video/i.test(mensaje)) {
+    return "No se encontró ninguna cámara disponible en este dispositivo.";
   }
 
   return "No se pudo iniciar la cámara. Revisá los permisos y volvé a intentar.";
@@ -39,10 +41,20 @@ export function EscanerQr({
   const [reintento, setReintento] = useState(0);
   const [estado, setEstado] = useState("Preparando cámara...");
   const onEscaneadoRef = useRef(onEscaneado);
+  const archivoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     onEscaneadoRef.current = onEscaneado;
   }, [onEscaneado]);
+  const leerImagen = async (archivo: File | undefined) => {
+    if (!archivo) return;
+    const lector = new Html5Qrcode(`${id}-imagen`);
+    try {
+      onEscaneadoRef.current((await leerQrDeImagen(lector, archivo)).trim());
+    } catch {
+      setError("No se encontró un código QR en esa imagen. Probá con una captura más nítida.");
+    }
+  };
   const limpiezaPendiente = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
@@ -79,6 +91,8 @@ export function EscanerQr({
           { facingMode: "environment" },
           {
             fps: 10,
+            // El código es denso: con los 640×480 por defecto la cámara no distingue los módulos.
+            videoConstraints: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
           },
           (texto) => {
             if (cancelado || leido || !texto.trim()) return;
@@ -141,20 +155,37 @@ export function EscanerQr({
         )}
 
         {error && (
-          <>
-            <Note tone="warn" icon="alert">
-              {error}
-            </Note>
-
-            <Button icon="refresh" onClick={() => setReintento((n) => n + 1)}>
-              Reintentar cámara
-            </Button>
-          </>
+          <Note tone="warn" icon="alert">
+            {error}
+          </Note>
         )}
 
-        <Button variante="ghost" onClick={onCerrar}>
-          Cancelar
-        </Button>
+        <div className="escaner-subida">
+          <span className="sub">¿No puedes usar la cámara?</span>
+          <Button sm icon="upload" onClick={() => archivoRef.current?.click()}>
+            Subir imagen del QR
+          </Button>
+          <input
+            ref={archivoRef}
+            type="file"
+            accept="image/*"
+            aria-label="Subir imagen del QR"
+            onChange={(e) => {
+              void leerImagen(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </div>
+        <div id={`${id}-imagen`} hidden />
+
+        <div className="iact" style={error ? undefined : { gridTemplateColumns: "1fr" }}>
+          <Button onClick={onCerrar}>Cancelar</Button>
+          {error && (
+            <Button variante="pri" icon="refresh" onClick={() => setReintento((n) => n + 1)}>
+              Reintentar cámara
+            </Button>
+          )}
+        </div>
       </div>
     </Modal>
   );

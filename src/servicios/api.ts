@@ -3,7 +3,7 @@ import { ErrorApi } from '../lib/errores'
 import { fijarSesion, obtenerSesion, type Sesion } from './sesion'
 
 type Opciones = {
-  method?: 'GET' | 'POST' | 'PUT'
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   body?: unknown
   publico?: boolean
   signal?: AbortSignal

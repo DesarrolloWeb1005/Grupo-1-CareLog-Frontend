@@ -63,11 +63,9 @@ Configurar las variables de entorno:
 
 ```env
 VITE_API_URL=http://localhost:3000
-VITE_GOOGLE_MAPS_KEY=
 ```
 
-La variable de Google Maps debe configurarse cuando se utilicen
-las funcionalidades que requieren dicho servicio.
+El mapa usa Leaflet con OpenStreetMap y no necesita clave.
 
 ### Levantar el Frontend
 

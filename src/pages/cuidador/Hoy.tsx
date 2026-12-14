@@ -13,7 +13,7 @@ import { listarAclaraciones, responderAclaracion, type AclaracionApi } from '../
 export function Hoy() {
   const navegar = useNavigate()
   const { sesion } = useSesion()
-  const turnos = useConsulta('turnos-cuidador', listarTurnosApi, 30_000)
+  const turnos = useConsulta('turnos-cuidador', listarTurnosApi, 8_000)
   const ganancias = useConsulta('ganancias', obtenerGananciasApi)
   const disponibles = useConsulta('disponibles-hoy', signal => listarDisponibles(undefined, signal))
 
@@ -35,7 +35,8 @@ export function Hoy() {
             <div className="row">
               <span className="ti ok"><Icon name={iconoDeTurno(proximo.TITULO)} size="xl" /></span>
               <div>
-                <b style={{ fontSize: '1.3rem' }}>{proximo.PACIENTE}</b>
+                <b style={{ fontSize: '1.3rem' }}>{proximo.TITULO}</b>
+                <div className="sub">{proximo.PACIENTE}</div>
                 <div className="meta">
                   <Meta icon="clock">{fechas.corta(proximo.FECHA_HORA_INICIO)} · {fechas.horario(proximo.FECHA_HORA_INICIO, proximo.FECHA_HORA_FIN)}</Meta>
                   <Meta icon="pin">{proximo.DIRECCION}</Meta>
@@ -68,7 +69,7 @@ export function Hoy() {
         <Section title="Próximos" icon="cal" action={<Button variante="ghost" sm onClick={() => navegar('/cuidador/agenda')}>Agenda <Icon name="chev" size="s" /></Button>}>
           <IGrid min={300}>
             {proximos.map(t => (
-              <IconCard key={t.ID_TURNO} icon={iconoDeTurno(t.TITULO)} title={t.PACIENTE} sub={`${fechas.corta(t.FECHA_HORA_INICIO)} · ${fechas.hora(t.FECHA_HORA_INICIO)}`} onClick={() => navegar(`/cuidador/en-curso?turno=${t.ID_TURNO}`)} right={<StateBadge estado={t.ESTADO} />} />
+              <IconCard key={t.ID_TURNO} icon={iconoDeTurno(t.TITULO)} title={t.TITULO} sub={`${t.PACIENTE} · ${fechas.corta(t.FECHA_HORA_INICIO)} · ${fechas.hora(t.FECHA_HORA_INICIO)}`} onClick={() => navegar(`/cuidador/en-curso?turno=${t.ID_TURNO}`)} right={<StateBadge estado={t.ESTADO} />} />
             ))}
           </IGrid>
         </Section>
