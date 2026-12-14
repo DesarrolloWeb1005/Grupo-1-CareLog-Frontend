@@ -245,7 +245,7 @@ function Tareas({ turno, onCambio }: { turno: TurnoCuidadorApi; onCambio: () => 
                 </div>
               )
             })}
-            <p className="sub">{turno.ESTADO !== 'CLAIMED' && !enCurso ? 'El turno está cerrado.' : !enCurso ? 'Podrás marcarlas después de registrar tu llegada.' : faltan ? `Faltan ${faltan} obligatorias.` : 'Obligatorias completas.'}</p>
+            <p className="sub">{turno.ESTADO !== 'CLAIMED' && !enCurso ? 'El turno está cerrado.' : !enCurso ? 'Podrás marcarlas después de registrar tu llegada.' : faltan ? `Faltan ${faltan} obligatorias. Si cierras sin marcarlas, el pago queda retenido hasta que la agencia lo revise.` : 'Obligatorias completas.'}</p>
             {marcar.error && <p role="alert">{marcar.error.message}</p>}
           </div>
         </div>
