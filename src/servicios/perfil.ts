@@ -1,6 +1,3 @@
-import type { Rol } from "../config/navegacion";
-import { USUARIOS } from "../mocks/usuarios";
-
 export interface DatosPerfil {
   nombre: string;
   telefono: string;
@@ -13,8 +10,6 @@ export type CambiosPerfil = Partial<
 > & {
   extras?: Record<string, string>;
 };
-
-const clavePerfil = (rol: Rol) => `carelog.perfil.${rol}`;
 
 export function inicialesDe(nombre: string): string {
   return nombre
@@ -53,47 +48,4 @@ export function aplicarCambiosPerfil(
             ...cambios.extras,
           },
   };
-}
-
-/** Lee los datos simulados guardados para el rol. */
-export function leerPerfil(rol: Rol): DatosPerfil {
-  const usuario = USUARIOS[rol];
-
-  const inicial: DatosPerfil = {
-    nombre: usuario.nombre,
-    telefono: usuario.telefono,
-    extras: {},
-    recibeAvisos: true,
-  };
-
-  try {
-    const guardado = localStorage.getItem(clavePerfil(rol));
-    if (!guardado) return inicial;
-    const datos = JSON.parse(guardado) as Partial<DatosPerfil>;
-    return aplicarCambiosPerfil(inicial, {
-      nombre: typeof datos.nombre === "string" ? datos.nombre : undefined,
-      telefono: typeof datos.telefono === "string" ? datos.telefono : undefined,
-      recibeAvisos:
-        typeof datos.recibeAvisos === "boolean"
-          ? datos.recibeAvisos
-          : undefined,
-      extras:
-        datos.extras &&
-        typeof datos.extras === "object" &&
-        !Array.isArray(datos.extras)
-          ? datos.extras
-          : undefined,
-    });
-  } catch {
-    return inicial;
-  }
-}
-
-/** Guarda datos simulados por rol, conservando los campos omitidos. */
-export function guardarPerfil(rol: Rol, cambios: CambiosPerfil): DatosPerfil {
-  const actual = leerPerfil(rol);
-  const nuevo = aplicarCambiosPerfil(actual, cambios);
-  localStorage.setItem(clavePerfil(rol), JSON.stringify(nuevo));
-
-  return nuevo;
 }

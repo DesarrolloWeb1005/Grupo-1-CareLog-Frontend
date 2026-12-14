@@ -25,22 +25,19 @@ export const esGrupo = (i: ItemNav): i is GrupoNav => 'grupo' in i
 
 export const NAV: Record<Rol, ItemNav[]> = {
   familia: [
-    { ruta: '/familia/inicio', etiqueta: 'Inicio', icono: 'home' },
     { ruta: '/familia/nuevo-turno', etiqueta: 'Nuevo turno', icono: 'plus' },
     { ruta: '/familia/turnos', etiqueta: 'Turnos', icono: 'cal' },
-    { ruta: '/familia/cuidadores', etiqueta: 'Cuidadores', icono: 'users' },
     { ruta: '/familia/pagos', etiqueta: 'Pagos', icono: 'wallet' },
   ],
   cuidador: [
-    { ruta: '/cuidador/hoy', etiqueta: 'Hoy', icono: 'home' },
-    { ruta: '/cuidador/buscar', etiqueta: 'Buscar turnos', icono: 'search' },
+    { ruta: '/cuidador/buscar', etiqueta: 'Tomar turno', icono: 'search' },
     { ruta: '/cuidador/agenda', etiqueta: 'Agenda', icono: 'cal' },
     { ruta: '/cuidador/en-curso', etiqueta: 'Turno en curso', icono: 'activity' },
     {
       grupo: 'Mi cuenta',
       icono: 'user',
       items: [
-        { ruta: '/cuidador/ganancias', etiqueta: 'Ganancias', icono: 'wallet' },
+        { ruta: '/cuidador/ganancias', etiqueta: 'Disputas', icono: 'scale' },
         { ruta: '/cuidador/certificaciones', etiqueta: 'Certificaciones', icono: 'award' },
       ],
     },
@@ -48,13 +45,11 @@ export const NAV: Record<Rol, ItemNav[]> = {
   agencia: [
     { ruta: '/agencia/panel', etiqueta: 'Panel', icono: 'gauge' },
     { ruta: '/agencia/pendientes', etiqueta: 'Pendientes', icono: 'inbox', contador: 'pendientes' },
-    { ruta: '/agencia/en-vivo', etiqueta: 'En vivo', icono: 'activity' },
-    { ruta: '/agencia/equipo', etiqueta: 'Equipo', icono: 'users' },
+    { ruta: '/agencia/equipo', etiqueta: 'Certificaciones', icono: 'award' },
     {
       grupo: 'Sistema',
       icono: 'cpu',
       items: [
-        { ruta: '/agencia/libro-mayor', etiqueta: 'Libro mayor', icono: 'book' },
         { ruta: '/agencia/colas', etiqueta: 'Colas', icono: 'cpu' },
         { ruta: '/agencia/ajustes', etiqueta: 'Ajustes', icono: 'settings' },
       ],
@@ -64,8 +59,8 @@ export const NAV: Record<Rol, ItemNav[]> = {
 
 /** Pantalla inicial de cada rol. */
 export const INICIO_POR_ROL: Record<Rol, string> = {
-  familia: '/familia/inicio',
-  cuidador: '/cuidador/hoy',
+  familia: '/familia/turnos',
+  cuidador: '/cuidador/agenda',
   agencia: '/agencia/panel',
 }
 

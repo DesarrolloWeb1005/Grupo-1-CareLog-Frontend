@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Estado, Input, Note, PageHeader, StateBadge, Tabs, Textarea } from '../../components/ui'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Button, Card, Estado, Input, Note, PageHeader, StateBadge, Textarea } from '../../components/ui'
 import { EscanerQr } from '../../components/EscanerQr'
-import { ModalIncidente } from '../../components/ModalIncidente'
 import { useSesion } from '../../context/SesionContext'
 import { distanciaMetros, type Coordenadas } from '../../lib/geo'
 import { ubicacionActual } from '../../lib/ubicacion'
-import { esIdTurno, turnosGuardados, type TurnoCuidadorApi } from '../../servicios/turnosCuidador'
+import { consultarTurnoCuidador, consultarTurnosCuidador, esIdTurno, type TurnoCuidadorApi } from '../../servicios/turnosCuidador'
 import { cerrarTurno, confirmarLlegada, MAX_NOTA, mensajeVerificacion, RADIO_METROS, VENTANA_MINUTOS } from '../../servicios/turnoEnCurso'
 import { exigirSesionVigente } from '../../servicios/api'
 
@@ -23,17 +22,23 @@ function coordenadas(latitud: string, longitud: string): Coordenadas | null {
 export function TurnoEnCurso() {
   const { sesion } = useSesion()
   const [params, setParams] = useSearchParams()
-  const turnos = turnosGuardados(sesion!.usuario.id)
-  const activos = turnos.filter(t => ['CLAIMED', 'IN_PROGRESS'].includes(t.ESTADO))
+  const usuario = sesion!.usuario.id
+  const turnos = useQuery({ queryKey: ['turnos-cuidador', usuario], queryFn: ({ signal }) => consultarTurnosCuidador(signal) })
+  const activos = (turnos.data ?? []).filter(t => ['CLAIMED', 'IN_PROGRESS'].includes(t.ESTADO))
   const id = params.get('turno') ?? activos[0]?.ID_TURNO ?? ''
   const [consulta, setConsulta] = useState(id)
-  const vigente = turnos.find(t => t.ID_TURNO === id)
+  const vigente = useQuery({
+    queryKey: ['turno-cuidador', usuario, id],
+    enabled: esIdTurno(id),
+    queryFn: ({ signal }) => consultarTurnoCuidador(id, signal),
+  })
 
   return (
     <>
       <PageHeader title="Turno en curso" />
       <Card>
-        {activos.length > 0 && <label>Turnos guardados en este navegador <select
+        {turnos.isError && <p role="alert">{turnos.error.message}</p>}
+        {activos.length > 0 && <label>Turnos asignados <select
           value={activos.some(t => t.ID_TURNO === id) ? id : ''}
           onChange={e => { setConsulta(e.target.value); setParams({ turno: e.target.value }) }}
         >
@@ -48,31 +53,27 @@ export function TurnoEnCurso() {
           </div>
         </form>
       </Card>
-      {esIdTurno(id)
-        ? <VerificarTurno key={id} id={id} guardado={vigente} usuario={sesion!.usuario.id} />
-        : <Estado tipo="vacio" titulo="Selecciona un turno para registrar la visita" />}
+      {esIdTurno(id) && vigente.isPending && <Estado tipo="cargando" />}
+      {vigente.isError && <Estado tipo="error" detalle={vigente.error.message} />}
+      {vigente.data && <VerificarTurno key={id} id={id} guardado={vigente.data} usuario={usuario} />}
+      {!esIdTurno(id) && <Estado tipo="vacio" titulo="Selecciona un turno para registrar la visita" />}
     </>
   )
 }
 
-function VerificarTurno({ id, guardado, usuario }: { id: string; guardado?: TurnoCuidadorApi; usuario: string }) {
+function VerificarTurno({ id, guardado, usuario }: { id: string; guardado: TurnoCuidadorApi; usuario: string }) {
   const cliente = useQueryClient()
   const { sesion } = useSesion()
   const [confirmado, setConfirmado] = useState(guardado)
-  const [fase, setFase] = useState<Fase>(guardado?.ESTADO === 'IN_PROGRESS' ? 'salida' : 'entrada')
-  const [latitud, setLatitud] = useState('')
-  const [longitud, setLongitud] = useState('')
-  const [inicio, setInicio] = useState('')
+  const fase: Fase = confirmado.ESTADO === 'IN_PROGRESS' ? 'salida' : 'entrada'
   const [qr, setQr] = useState('')
   const [nota, setNota] = useState('')
   const [escaner, setEscaner] = useState(false)
-  const [incidente, setIncidente] = useState(false)
   const [gps, setGps] = useState<Coordenadas | null>(null)
   const [ahora, setAhora] = useState(Date.now)
   const [resultado, setResultado] = useState<{ registroId: string; trabajoId: string } | null>(null)
-  const domicilio = confirmado
-    ? coordenadas(String(confirmado.LATITUD), String(confirmado.LONGITUD)) : coordenadas(latitud, longitud)
-  const fecha = confirmado?.FECHA_HORA_INICIO ?? (inicio ? `${inicio}-06:00` : '')
+  const domicilio = coordenadas(String(confirmado.LATITUD), String(confirmado.LONGITUD))
+  const fecha = confirmado.FECHA_HORA_INICIO
   const esperaGps = useMutation({
     mutationFn: ubicacionActual,
     onSuccess: setGps,
@@ -97,8 +98,10 @@ function VerificarTurno({ id, guardado, usuario }: { id: string; guardado?: Turn
       setQr('')
       if ('registroId' in respuesta && respuesta.registroId) {
         setResultado({ registroId: respuesta.registroId, trabajoId: respuesta.trabajoId })
-      } else setFase('salida')
+      }
       void cliente.invalidateQueries({ queryKey: ['agenda-cuidador', usuario] })
+      void cliente.invalidateQueries({ queryKey: ['turnos-cuidador', usuario] })
+      void cliente.invalidateQueries({ queryKey: ['turno-cuidador', usuario, id] })
     },
   })
 
@@ -116,13 +119,13 @@ function VerificarTurno({ id, guardado, usuario }: { id: string; guardado?: Turn
     : distancia > RADIO_METROS ? `Estás a ${Math.round(distancia)} m. El límite es 100 m.`
     : !qr.trim() ? `Escanea o pega el QR de ${fase}.`
     : fase === 'salida' && !nota.trim() ? 'Escribe la nota de cuidado.' : ''
-  const terminado = confirmado && !['CLAIMED', 'IN_PROGRESS'].includes(confirmado.ESTADO)
+  const terminado = !['CLAIMED', 'IN_PROGRESS'].includes(confirmado.ESTADO)
 
   return (
     <>
       <Card hi style={{ marginTop: 16 }}>
-        {confirmado && <div className="row between"><b>{confirmado.TITULO}</b><StateBadge estado={confirmado.ESTADO} /></div>}
-        {confirmado?.DIRECCION && <p className="sub">{confirmado.DIRECCION}</p>}
+        <div className="row between"><b>{confirmado.TITULO}</b><StateBadge estado={confirmado.ESTADO} /></div>
+        {confirmado.DIRECCION && <p className="sub">{confirmado.DIRECCION}</p>}
         {resultado && (
           <Note tone="ok">
             <div>Visita cerrada. La tarea de IA quedó en cola.</div>
@@ -131,17 +134,6 @@ function VerificarTurno({ id, guardado, usuario }: { id: string; guardado?: Turn
           </Note>
         )}
         {!terminado && <>
-          {!confirmado && <>
-            <p className="sub">Usa los datos del domicilio y del horario que te compartió la familia.</p>
-            <div className="row">
-              <label>Latitud del domicilio <Input etiqueta="Latitud del domicilio" value={latitud} onChange={e => setLatitud(e.target.value)} inputMode="decimal" /></label>
-              <label>Longitud del domicilio <Input etiqueta="Longitud del domicilio" value={longitud} onChange={e => setLongitud(e.target.value)} inputMode="decimal" /></label>
-              <label>Inicio del turno (Honduras) <Input type="datetime-local" etiqueta="Inicio del turno (Honduras)" value={inicio} onChange={e => setInicio(e.target.value)} /></label>
-            </div>
-            <Tabs opciones={[{ valor: 'entrada', etiqueta: 'Entrada' }, { valor: 'salida', etiqueta: 'Salida' }]} valor={fase} onChange={f => {
-              if (!verificar.isPending) { setFase(f); setQr(''); verificar.reset() }
-            }} />
-          </>}
           <div className="row" style={{ margin: '12px 0' }}>
             <Button icon="pin" cargando={esperaGps.isPending} disabled={esperaGps.isPending || verificar.isPending} onClick={() => esperaGps.mutate()}>Obtener ubicación GPS</Button>
             {distancia !== null && <span>{Math.round(distancia)} m del domicilio</span>}
@@ -159,7 +151,6 @@ function VerificarTurno({ id, guardado, usuario }: { id: string; guardado?: Turn
           {verificar.error && <p role="alert">{mensajeVerificacion(verificar.error)}</p>}
           <Button variante="pri" cargando={verificar.isPending} disabled={Boolean(impedimento) || verificar.isPending}
             onClick={() => verificar.mutate()}>{fase === 'entrada' ? 'Confirmar llegada' : 'Cerrar turno'}</Button>
-          {confirmado?.ESTADO === 'IN_PROGRESS' && <Button variante="ghost" icon="alert" onClick={() => setIncidente(true)}>Incidente de ejemplo</Button>}
         </>}
       </Card>
       <EscanerQr abierto={escaner} titulo={`Escanear QR de ${fase}`} onCerrar={() => setEscaner(false)} onEscaneado={token => {
@@ -167,7 +158,6 @@ function VerificarTurno({ id, guardado, usuario }: { id: string; guardado?: Turn
         verificar.reset()
         setEscaner(false)
       }} />
-      <ModalIncidente turno={id} abierto={incidente} onCerrar={() => setIncidente(false)} />
     </>
   )
 }

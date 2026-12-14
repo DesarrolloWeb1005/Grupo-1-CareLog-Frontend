@@ -1,235 +1,40 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import {
-  Button,
-  Confirmar,
-  Estado,
-  IGrid,
-  IconCard,
-  Note,
-  PageHeader,
-  Section,
-  Stats,
-  Tile,
-  useToast,
-} from "../../components/ui";
-import { ModalTarjeta } from "../../components/ModalTarjeta";
-import {
-  obtenerResumenPagos,
-  liberarPagoFamilia,
-} from "../../servicios/turnos";
-import { useFamiliaQuery } from "./useFamiliaQuery";
-import { calcularPago, dinero } from "../../lib/pagos";
-import { puedeLiberarPago } from "../../lib/liberaciones";
-import { CUIDADORES, type Turno } from "../../mocks/turnos";
+import { useState } from 'react'
+import { Button, Card, Estado, Flag, IGrid, Note, PageHeader, useToast } from '../../components/ui'
+import { ModalTarjeta } from '../../components/ModalTarjeta'
+import { listarMetodosPago } from '../../servicios/metodosPago'
+import { useFamiliaQuery } from './useFamiliaQuery'
 
 export function Pagos() {
-  const navegar = useNavigate();
-  const toast = useToast();
-  const { datos, cargando, error, recargar } = useFamiliaQuery("pagos", obtenerResumenPagos);
-  const [agregando, setAgregando] = useState(false);
-  const [liberando, setLiberando] = useState<Turno | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-  const tarjetaGuardada = () => {
-    setAgregando(false);
-    recargar();
-    toast("Método de pago guardado", "check");
-  };
-  const confirmarLiberacion = async () => {
-    if (!liberando) return;
-
-    setOcupado(true);
-
-    try {
-      await liberarPagoFamilia(liberando.id);
-      toast("Pago liberado en la demostración", "check");
-      setLiberando(null);
-      recargar();
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "No se pudo liberar.", "alert");
-    } finally {
-      setOcupado(false);
-    }
-  };
-
-  if (cargando) return <Estado tipo="cargando" />;
-
-  if (error || !datos) {
-    return (
-      <Estado
-        tipo="error"
-        detalle={error ?? undefined}
-        accion={
-          <Button sm icon="refresh" onClick={recargar}>
-            Reintentar
-          </Button>
-        }
-      />
-    );
-  }
-
-  const destinatario = liberando
-    ? (CUIDADORES.find((c) => c.id === liberando.cuidadorId)?.nombre ??
-      "Cuidador asignado")
-    : "";
+  const toast = useToast()
+  const { datos, cargando, error, recargar } = useFamiliaQuery('metodos-pago', listarMetodosPago)
+  const [agregando, setAgregando] = useState(false)
 
   return (
     <>
-      <PageHeader
-        title="Pagos"
-        actions={
-          <Button icon="plus" onClick={() => setAgregando(true)}>
-            Agregar método
-          </Button>
-        }
-      />
-
-      {!datos.tarjeta && (
-        <Note tone="warn" icon="alert">
-          Agregá una tarjeta predeterminada para preparar los cobros de los
-          turnos.
-        </Note>
+      <PageHeader title="Métodos de pago"
+        actions={<Button icon="plus" onClick={() => setAgregando(true)}>Agregar método</Button>} />
+      {cargando && <Estado tipo="cargando" />}
+      {error && <Estado tipo="error" detalle={error} accion={<Button onClick={recargar}>Reintentar</Button>} />}
+      {datos?.length === 0 && <Estado tipo="vacio" titulo="Aún no tienes métodos de pago" />}
+      {!!datos?.length && (
+        <>
+          {!datos.some(metodo => metodo.predeterminada) && <Note tone="warn">Agrega un método predeterminado para que puedan tomar tus turnos.</Note>}
+          <IGrid min={240}>
+            {datos.map(metodo => (
+              <Card key={metodo.id}>
+                <b>{metodo.tipo}</b>
+                {metodo.ultimos4 && <p>Terminada en {metodo.ultimos4}</p>}
+                {metodo.predeterminada && <Flag tone="ok">Predeterminado</Flag>}
+              </Card>
+            ))}
+          </IGrid>
+        </>
       )}
-
-      <Stats>
-        <Tile
-          icon="lock"
-          value={dinero(datos.retenido)}
-          label={`retención de ejemplo · ${datos.turnosRetenidos.length} turnos`}
-        />
-
-        <Tile
-          icon="check"
-          value={dinero(datos.pagadoMes)}
-          label="pagos de ejemplo"
-        />
-
-        <Tile
-          icon="x"
-          value={dinero(datos.penalizaciones)}
-          label="penalizaciones de ejemplo"
-          tone="bad"
-        />
-
-        <Tile
-          icon="wallet"
-          value={datos.tarjeta || "Sin tarjeta"}
-          label="predeterminada"
-          tone="neu"
-        />
-      </Stats>
-
-      <Section title="Métodos de pago" icon="wallet">
-        {datos.metodos.length === 0 && <Estado tipo="vacio" titulo="Aún no tienes métodos de pago" />}
-        <IGrid min={250}>
-          {datos.metodos.map((m) => (
-            <div key={m.id} className="issue50-metodo">
-              <div>
-                <b>
-                  {m.tipo}{m.ultimos4 && ` •••• ${m.ultimos4}`}
-                </b>
-                <div className="sub">
-                  {m.predeterminada
-                    ? "Método predeterminado"
-                    : "Método guardado"}
-                </div>
-              </div>
-            </div>
-          ))}
-        </IGrid>
-      </Section>
-
-      <Section title="Liberaciones de ejemplo" icon="clock">
-        <IGrid min={260}>
-          {datos.turnosRetenidos.map((t) => {
-            const disponible = puedeLiberarPago(t);
-
-            return (
-              <div key={t.id} className="issue50-pendiente">
-                <IconCard
-                  icon={t.icono}
-                  tone={t.auditoria ? "warn" : "ok"}
-                  title={`${t.tipo} · ${t.para}`}
-                  sub={
-                    t.auditoria
-                      ? "En revisión"
-                      : t.estado === "COMPLETED"
-                        ? "Cierre completado"
-                        : t.estado === "IN_PROGRESS"
-                          ? "En curso"
-                          : "Aún no empieza"
-                  }
-                  onClick={() => navegar(`/familia/turnos/${t.id}`)}
-                  right={<b>{dinero(calcularPago(t).bruto)}</b>}
-                />
-
-                {t.estado === "COMPLETED" && !t.auditoria && (
-                  <Button
-                    sm
-                    variante="pri"
-                    icon="check"
-                    disabled={!disponible}
-                    onClick={() => setLiberando(t)}
-                  >
-                    {disponible
-                      ? "Confirmar liberación"
-                      : "Disponible después de 24 h"}
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </IGrid>
-      </Section>
-
-      <Section title="Movimientos de ejemplo" icon="list">
-        <IGrid min={260}>
-          {datos.movimientos.map((m, i) => (
-            <IconCard
-              key={i}
-              icon={m.icono}
-              tone={m.tono}
-              title={m.titulo}
-              sub={m.detalle}
-              right={<b>{dinero(m.monto)}</b>}
-            />
-          ))}
-        </IGrid>
-      </Section>
-
-      <ModalTarjeta
-        abierto={agregando}
-        onCerrar={() => setAgregando(false)}
-        onGuardado={tarjetaGuardada}
-      />
-
-      <Confirmar
-        abierto={!!liberando}
-        titulo="Confirmar liberación"
-        subtitulo={liberando?.id}
-        icono="check"
-        textoConfirmar="Liberar pago"
-        cargando={ocupado}
-        onConfirmar={confirmarLiberacion}
-        onCerrar={() => {
-          if (!ocupado) setLiberando(null);
-        }}
-      >
-        <div className="sl">
-          <span>Destinatario</span>
-          <b>{destinatario}</b>
-        </div>
-
-        <div className="sl">
-          <span>Monto a liberar</span>
-          <b>{liberando ? dinero(calcularPago(liberando).bruto) : dinero(0)}</b>
-        </div>
-
-        <Note icon="clock">
-          La liberación requiere 24 horas desde el cierre del turno y no tener
-          auditoría pendiente.
-        </Note>
-      </Confirmar>
+      <ModalTarjeta abierto={agregando} onCerrar={() => setAgregando(false)} onGuardado={() => {
+        setAgregando(false)
+        recargar()
+        toast('Método de pago guardado')
+      }} />
     </>
-  );
+  )
 }

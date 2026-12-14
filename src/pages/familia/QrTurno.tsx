@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
 import { Bar, Button, Card, Estado, Flag, Icon, Note, PageHeader } from '../../components/ui'
 import { QRCodeSVG } from 'qrcode.react'
-import { esEjemplo, explicarConflictoTurno, generarQr, obtenerTurno } from '../../servicios/turnos'
+import { explicarConflictoTurno, generarQr, obtenerTurno } from '../../servicios/turnos'
 import { useFamiliaQuery } from './useFamiliaQuery'
 
 const VIGENCIA = 300
@@ -17,9 +17,8 @@ export function QrTurno() {
 function GeneradorQr({ id }: { id: string }) {
   const navegar = useNavigate()
   const cliente = useQueryClient()
-  const turno = useFamiliaQuery('turno', () => obtenerTurno(id), [id])
-  const [seleccion, setSeleccion] = useState<'entrada' | 'salida' | null>(null)
-  const tipo = seleccion ?? (turno.datos?.estado === 'IN_PROGRESS' ? 'salida' : 'entrada')
+  const turno = useFamiliaQuery('turno', signal => obtenerTurno(id, signal), [id])
+  const tipo = turno.datos?.estado === 'IN_PROGRESS' ? 'salida' : 'entrada'
   const [ahora, setAhora] = useState(Date.now)
   const qr = useMutation({
     mutationFn: (tipo: 'entrada' | 'salida') => generarQr(id, tipo),
@@ -28,7 +27,7 @@ function GeneradorQr({ id }: { id: string }) {
       void cliente.invalidateQueries({ queryKey: ['familia'] })
     },
   })
-  const token = qr.isSuccess ? qr.data.token : null
+  const token = qr.isSuccess && qr.variables === tipo ? qr.data.token : null
   const restante = qr.data ? Math.max(0, Math.ceil((qr.data.vence - ahora) / 1000)) : 0
   const activo = Boolean(token) && restante > 0
   const generando = qr.isPending
@@ -47,7 +46,7 @@ function GeneradorQr({ id }: { id: string }) {
   const volver = () => navegar(`/familia/turnos/${id}`)
   if (turno.cargando) return <Estado tipo="cargando" />
   if (turno.error || !turno.datos) return <Estado tipo="error" detalle={turno.error ?? undefined} accion={<Button sm onClick={volver}>Volver</Button>} />
-  if (esEjemplo(id) || !['PUBLISHED', 'CLAIMED', 'IN_PROGRESS'].includes(turno.datos.estado))
+  if (!['CLAIMED', 'IN_PROGRESS'].includes(turno.datos.estado))
     return <Estado tipo="vacio" titulo="El QR requiere un turno asignado o en curso" accion={<Button sm onClick={volver}>Volver al turno</Button>} />
 
   const expirado = restante <= 0 && !!token
@@ -58,16 +57,6 @@ function GeneradorQr({ id }: { id: string }) {
     <>
       <PageHeader title={<><button type="button" className="ib" aria-label="Atrás" onClick={volver}><Icon name="back" /></button>{`QR de ${tipo}`}</>} />
       <Card hi style={{ textAlign: 'center', display: 'grid', gap: 16, justifyItems: 'center', padding: 32 }}>
-        <div className="row">
-          {(['entrada', 'salida'] as const).map(opcion => (
-            <Button key={opcion} disabled={generando} aria-pressed={tipo === opcion} onClick={() => {
-              if (tipo !== opcion) {
-                setSeleccion(opcion)
-                qr.reset()
-              }
-            }}>{opcion === 'entrada' ? 'Entrada' : 'Salida'}</Button>
-          ))}
-        </div>
         <Flag tone="ok" icon="qr">{tipo === 'entrada' ? 'Check-in' : 'Check-out'} · {id}</Flag>
         {expirado || !token ? (
           <div style={{ width: 240, height: 240, display: 'grid', placeItems: 'center', background: 'var(--sunken)', borderRadius: 12 }}>
