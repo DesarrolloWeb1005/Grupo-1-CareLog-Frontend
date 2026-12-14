@@ -105,7 +105,8 @@ function Registro({ registro: r }: { registro: RegistroApi }) {
       {consulta.error && <p role="alert">{consulta.error.message}</p>}
       <Button sm icon="send" disabled={!pregunta.trim() || consulta.isPending}
         onClick={() => consulta.mutate(async () => { await pedirAclaracion(r.ID_REGISTRO, pregunta.trim()); setPregunta('') })}>Pedir aclaración</Button>
-      {!r.PROCESADO ? <Note tone="warn" icon="clock">La IA todavía no procesa esta nota; aún no se puede revisar.</Note> : <>
+      {r.REVISABLE && !r.PROCESADO && <Note icon="clock">La IA está apagada: lee la nota y decide. Si apruebas, el cobro se hace 24 h después del cierre, sin disputas.</Note>}
+      {!r.REVISABLE ? <Note tone="warn" icon="clock">La IA todavía no procesa esta nota; aún no se puede revisar.</Note> : <>
         <Textarea etiqueta="Motivo de la decisión" rows={2} maxLength={120} value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Motivo de la decisión" />
         {accion.error && <p role="alert">{accion.error.message}</p>}
         <div className="iact">
