@@ -69,7 +69,7 @@ export function DetalleTurno() {
       {['CLAIMED', 'IN_PROGRESS'].includes(t.estado) && (
         <Button icon="qr" onClick={() => navegar(`/familia/turnos/${t.id}/qr`)}>Generar QR</Button>
       )}
-      {['CLAIMED', 'IN_PROGRESS', 'COMPLETED'].includes(t.estado) && (
+      {!t.enDisputa && ['CLAIMED', 'IN_PROGRESS', 'COMPLETED'].includes(t.estado) && (
         <Button icon="scale" onClick={() => { accion.reset(); setModal('disputa') }}>Disputar</Button>
       )}
     </>
@@ -82,6 +82,7 @@ export function DetalleTurno() {
         actions={acciones}
       />
 
+      {t.enDisputa && <Note tone="warn" icon="scale">En disputa: el pago queda retenido hasta que la agencia resuelva.</Note>}
       {disputa?.turno === t.id && <Note tone="ok">Disputa abierta · ID <code>{disputa.id}</code></Note>}
       {(t.estado === 'DRAFT' || t.estado === 'PUBLISHED') && <AvisoMetodoPago />}
       <Card hi hero>

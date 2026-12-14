@@ -92,9 +92,9 @@ export function Ganancias() {
             {datos.PENDIENTES.map(p => (
               <div key={p.ID_TURNO} className="icard col">
                 <b>{p.TITULO}</b>
-                <span className="sub">{p.EN_REVISION ? 'En revisión' : p.FECHA_LIQUIDABLE ? `Se libera ${fechas.completa(p.FECHA_LIQUIDABLE)}` : 'Pendiente'}</span>
+                <span className="sub">{p.DISPUTA_ABIERTA ? 'En disputa · el pago queda retenido hasta que la agencia resuelva' : p.EN_REVISION ? 'En revisión' : p.FECHA_LIQUIDABLE ? `Se libera ${fechas.completa(p.FECHA_LIQUIDABLE)}` : 'Pendiente'}</span>
                 <b>{dinero(p.NETO)}</b>
-                <Button sm icon="scale" onClick={() => { disputa.reset(); setDetalle(''); setDisputando({ id: p.ID_TURNO, titulo: p.TITULO }) }}>Abrir disputa</Button>
+                {!p.DISPUTA_ABIERTA && <Button sm icon="scale" onClick={() => { disputa.reset(); setDetalle(''); setDisputando({ id: p.ID_TURNO, titulo: p.TITULO }) }}>Abrir disputa</Button>}
               </div>
             ))}
           </IGrid>

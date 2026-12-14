@@ -30,7 +30,7 @@ export function aTurno(t: TurnoApi): TurnoFamilia {
     diaSemana: fechas.diaSemana(inicio), dia: fechas.dia(inicio), mes: fechas.mes(inicio),
     inicio: fechas.hora(inicio), fin: fechas.hora(t.FECHA_HORA_FIN), inicioISO: inicio, finISO: t.FECHA_HORA_FIN,
     horas: Number(t.HORAS_ESTIMADAS), tarifa: Number(t.TARIFA_BASE_HORA), bono: Number(t.BONO_URGENCIA),
-    estado: t.ESTADO, cuidadorId: t.ID_CUIDADOR, direccion: t.DIRECCION, auditoria: t.EN_REVISION && t.ESTADO === 'COMPLETED',
+    estado: t.ESTADO, enDisputa: t.DISPUTA_ABIERTA, cuidadorId: t.ID_CUIDADOR, direccion: t.DIRECCION, auditoria: t.EN_REVISION && t.ESTADO === 'COMPLETED',
     pestana: ['CANCELLED_NO_FEE', 'CANCELLED_WITH_PENALTY', 'COMPLETED', 'SETTLED'].includes(t.ESTADO)
       ? 'past' : t.ESTADO === 'IN_PROGRESS' ? 'act' : 'next',
     tareas: (t.TAREAS ?? []).map(x => ({ descripcion: x.DESCRIPCION, obligatoria: x.OBLIGATORIA, completada: x.COMPLETADA })),

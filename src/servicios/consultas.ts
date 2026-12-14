@@ -80,7 +80,7 @@ export interface GananciasApi {
   EN_REVISION: number
   MES: number
   SEMANA: { FECHA: string; MONTO: number }[]
-  PENDIENTES: { ID_TURNO: string; TITULO: string; FECHA_LIQUIDABLE: string | null; NETO: number; EN_REVISION: boolean }[]
+  PENDIENTES: { ID_TURNO: string; TITULO: string; FECHA_LIQUIDABLE: string | null; NETO: number; EN_REVISION: boolean; DISPUTA_ABIERTA: boolean }[]
   MOVIMIENTOS: { ID_MOVIMIENTO: string; TIPO: string; TITULO: string | null; FECHA_HORA: string; MONTO: number }[]
 }
 

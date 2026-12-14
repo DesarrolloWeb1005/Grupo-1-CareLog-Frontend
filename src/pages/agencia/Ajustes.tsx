@@ -21,7 +21,6 @@ export function Ajustes() {
           <div className="split" style={{ alignItems: 'center' }}>
             <div>
               <div className="li"><span className="ti ok" style={{ width: 30, display: 'grid', placeItems: 'center' }}><Icon name="moon" size="l" /></span><b className="grow">Modo oscuro</b><Switch activo={oscuro} onChange={alternar} etiqueta="Modo oscuro" /></div>
-              <p className="sub">Los avisos llegan a la campana de la aplicación.</p>
             </div>
             <Button variante="danger" icon="logout" onClick={() => { cerrarSesion(); navegar('/login') }}>Cerrar sesión</Button>
           </div>

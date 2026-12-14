@@ -40,6 +40,7 @@ export interface Turno {
   finISO?: string
   tareas?: TareaTurno[]
   certificaciones?: string[]
+  enDisputa?: boolean
 }
 
 export const CATEGORIAS: [string, string][] = [
