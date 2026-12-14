@@ -1,102 +1,104 @@
+import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
-import { Button, Card, Estado, IGrid, IconCard, Icon, Meta, PageHeader, Section, StateBadge, Stats, Tile, Flag } from '../../components/ui'
-import { listarAsignados } from '../../servicios/cuidador'
-import { dinero } from '../../lib/pagos'
-import { TAREAS } from '../../mocks/turnos'
+import { Button, Card, Estado, IGrid, IconCard, Meta, PageHeader, Section, StateBadge, Stats, Textarea, Tile, Icon } from '../../components/ui'
+import { listarDisponibles, listarTurnosApi, obtenerGananciasApi } from '../../servicios/consultas'
+import { useConsulta } from '../../lib/useConsulta'
+import { calcularPago, dinero } from '../../lib/pagos'
+import { fechas, iconoDeTurno } from '../../lib/fechas'
 import { useSesion } from '../../context/SesionContext'
-import { useToast } from '../../components/ui'
+import { listarAclaraciones, responderAclaracion, type AclaracionApi } from '../../servicios/operaciones'
 
-/** Hoy: el turno que viene, mi dinero, próximos y avisos. Datos simulados. */
+/** Hoy: el turno que viene, mi dinero y próximos. */
 export function Hoy() {
   const navegar = useNavigate()
-  const toast = useToast()
   const { sesion } = useSesion()
-  const asignados = useQuery({ queryKey: ['agenda-cuidador', sesion?.usuario.id], queryFn: listarAsignados })
-  if (asignados.isPending) return <Estado tipo="cargando" />
-  if (asignados.error) return <Estado tipo="error" detalle={asignados.error.message} accion={<Button onClick={() => void asignados.refetch()}>Reintentar</Button>} />
-  const proximos = (asignados.data ?? []).filter(a => ['CLAIMED', 'IN_PROGRESS'].includes(a.estado))
-  const proximo = proximos.find(a => !a.ejemplo)
+  const turnos = useConsulta('turnos-cuidador', listarTurnosApi, 30_000)
+  const ganancias = useConsulta('ganancias', obtenerGananciasApi)
+  const disponibles = useConsulta('disponibles-hoy', signal => listarDisponibles(undefined, signal))
+
+  if (turnos.isPending) return <Estado tipo="cargando" />
+  if (turnos.error) return <Estado tipo="error" detalle={turnos.error.message} accion={<Button onClick={() => void turnos.refetch()}>Reintentar</Button>} />
+  const proximos = turnos.data
+    .filter(t => ['CLAIMED', 'IN_PROGRESS'].includes(t.ESTADO))
+    .sort((a, b) => a.FECHA_HORA_INICIO.localeCompare(b.FECHA_HORA_INICIO))
+  const proximo = proximos.find(t => t.ESTADO === 'IN_PROGRESS') ?? proximos[0]
 
   return (
     <>
       <PageHeader title={`Hola, ${sesion!.usuario.nombre.split(' ')[0]}`} />
+      <Aclaraciones />
 
-      <Card hi hero>
-        <div className="row between">
-          <div className="row">
-            <span className="ti ok"><Icon name="heart" size="xl" /></span>
-            <div>
-              <b style={{ fontSize: '1.3rem' }}>{proximo?.paciente ?? 'Sra. Davis'}</b>
-              <div className="meta"><Meta icon="clock">{proximo?.horario ?? '09:00–13:00 · Ejemplo'}</Meta></div>
+      {proximo ? (
+        <Card hi hero>
+          <div className="row between">
+            <div className="row">
+              <span className="ti ok"><Icon name={iconoDeTurno(proximo.TITULO)} size="xl" /></span>
+              <div>
+                <b style={{ fontSize: '1.3rem' }}>{proximo.PACIENTE}</b>
+                <div className="meta">
+                  <Meta icon="clock">{fechas.corta(proximo.FECHA_HORA_INICIO)} · {fechas.horario(proximo.FECHA_HORA_INICIO, proximo.FECHA_HORA_FIN)}</Meta>
+                  <Meta icon="pin">{proximo.DIRECCION}</Meta>
+                </div>
+              </div>
             </div>
+            <StateBadge estado={proximo.ESTADO} />
           </div>
-          {proximo ? <StateBadge estado={proximo.estado} /> : <Flag tone="ok" icon="clock">Ejemplo</Flag>}
-        </div>
-        {!proximo && <div style={{ margin: '22px 0' }}>
-          <Stats>
-            {Object.entries(TAREAS).map(([k, [icono, etiqueta]]) => (
-              <Tile key={k} icon={icono} value={k === 'pill' ? '12:30' : etiqueta} label={k === 'pill' ? 'medicina' : 'tarea'} tone={k === 'pill' ? 'warn' : 'ok'} />
-            ))}
-          </Stats>
-        </div>}
-        <div className="row between">
-          {!proximo && <div>
-            <div className="sub">Recibes</div>
-            <b style={{ fontSize: '1.6rem' }}>{dinero(630)}</b>
-          </div>}
-          <div className="row">
-            {!proximo && <Button icon="pin" onClick={() => toast('Ruta de ejemplo', 'pin')}>Ruta</Button>}
-            <Button variante="pri" icon="check" onClick={() => navegar(proximo ? `/cuidador/en-curso?turno=${proximo.id}` : '/cuidador/en-curso')}>Abrir turno</Button>
+          <div className="row between">
+            <div>
+              <div className="sub">Recibes</div>
+              <b style={{ fontSize: '1.6rem' }}>{dinero(calcularPago({ tarifa: proximo.TARIFA_BASE_HORA, horas: proximo.HORAS_ESTIMADAS, bono: proximo.BONO_URGENCIA }).neto)}</b>
+            </div>
+            <Button variante="pri" icon="check" onClick={() => navegar(`/cuidador/en-curso?turno=${proximo.ID_TURNO}`)}>Abrir turno</Button>
           </div>
-        </div>
-      </Card>
+        </Card>
+      ) : (
+        <Estado tipo="vacio" titulo="Sin turnos próximos" detalle="Busca turnos disponibles cerca de ti." accion={<Button sm icon="search" onClick={() => navegar('/cuidador/buscar')}>Buscar turnos</Button>} />
+      )}
 
       <Section title="Mi dinero" icon="wallet">
         <Stats cols3>
-          <Tile
-            icon="wallet"
-            value={dinero(2842.6)}
-            label="disponible"
-            onClick={() => navegar('/cuidador/ganancias')}
-          />
-          <Tile
-            icon="lock"
-            value={dinero(630)}
-            label="en 24 h"
-            tone="neu"
-            onClick={() => navegar('/cuidador/ganancias')}
-          />
-          <Tile icon="search" value="3" label="turnos cerca" onClick={() => navegar('/cuidador/buscar')} />
+          <Tile icon="wallet" value={ganancias.data ? dinero(ganancias.data.SALDO) : '—'} label="saldo" onClick={() => navegar('/cuidador/ganancias')} />
+          <Tile icon="lock" value={ganancias.data ? dinero(ganancias.data.EN_24H) : '—'} label="en 24 h" tone="neu" onClick={() => navegar('/cuidador/ganancias')} />
+          <Tile icon="search" value={disponibles.data?.TURNOS.length ?? '—'} label="turnos disponibles" onClick={() => navegar('/cuidador/buscar')} />
         </Stats>
       </Section>
 
-      <Section title="Próximos" icon="cal" action={<Button variante="ghost" sm onClick={() => navegar('/cuidador/agenda')}>Agenda <Icon name="chev" size="s" /></Button>}>
-        {proximos.length === 0 ? <Estado tipo="vacio" titulo="Sin turnos próximos" detalle="Busca turnos disponibles cerca de ti." accion={<Button sm icon="search" onClick={() => navegar('/cuidador/buscar')}>Buscar turnos</Button>} /> : (
+      {proximos.length > 0 && (
+        <Section title="Próximos" icon="cal" action={<Button variante="ghost" sm onClick={() => navegar('/cuidador/agenda')}>Agenda <Icon name="chev" size="s" /></Button>}>
           <IGrid min={300}>
-            {proximos.map((a) => (
-              <IconCard key={a.id} icon={a.icono} title={a.paciente} sub={`${a.diaSemana} ${a.dia} · ${a.horario.split('–')[0]}`} onClick={() => navegar(a.ejemplo ? '/cuidador/agenda' : `/cuidador/en-curso?turno=${a.id}`)} right={<StateBadge estado={a.estado} />} />
+            {proximos.map(t => (
+              <IconCard key={t.ID_TURNO} icon={iconoDeTurno(t.TITULO)} title={t.PACIENTE} sub={`${fechas.corta(t.FECHA_HORA_INICIO)} · ${fechas.hora(t.FECHA_HORA_INICIO)}`} onClick={() => navegar(`/cuidador/en-curso?turno=${t.ID_TURNO}`)} right={<StateBadge estado={t.ESTADO} />} />
             ))}
           </IGrid>
-        )}
-      </Section>
-
-      <Section title="Avisos" icon="bell">
-        <IGrid min={240}>
-          <IconCard
-            icon="search"
-            title="Turno a 3 km"
-            sub={`vie 21:00 · ${dinero(1521)}`}
-            onClick={() => navegar('/cuidador/buscar')}
-          />
-          <IconCard
-            icon="dollar"
-            title="Pago liberado"
-            sub={`SH-1031 · ${dinero(810)}`}
-          />
-          <IconCard icon="clock" tone="warn" title="Certificación vence" sub="Primeros auxilios · 24 días" onClick={() => navegar('/cuidador/certificaciones')} />
-        </IGrid>
-      </Section>
+        </Section>
+      )}
     </>
+  )
+}
+
+/** Preguntas de la agencia que siguen sin respuesta. */
+function Aclaraciones() {
+  const consulta = useConsulta('aclaraciones', listarAclaraciones, 30_000)
+  const pendientes = consulta.data?.filter(a => a.RESPUESTA === null) ?? []
+  if (!pendientes.length) return null
+  return (
+    <Section title="La agencia necesita una aclaración" icon="alert">
+      {pendientes.map(a => <Responder key={a.ID_ACLARACION} aclaracion={a} onEnviada={() => void consulta.refetch()} />)}
+    </Section>
+  )
+}
+
+function Responder({ aclaracion: a, onEnviada }: { aclaracion: AclaracionApi; onEnviada: () => void }) {
+  const [texto, setTexto] = useState('')
+  const envio = useMutation({ mutationFn: () => responderAclaracion(a.ID_ACLARACION, texto.trim()), onSuccess: onEnviada })
+  return (
+    <Card>
+      <b>{a.TITULO}</b>
+      <p>{a.PREGUNTA}</p>
+      <Textarea etiqueta="Tu respuesta" rows={3} maxLength={500} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Escribe tu respuesta" />
+      {envio.error && <p role="alert">{envio.error.message}</p>}
+      <Button variante="pri" icon="send" cargando={envio.isPending} disabled={!texto.trim() || envio.isPending} onClick={() => envio.mutate()}>Enviar respuesta</Button>
+    </Card>
   )
 }

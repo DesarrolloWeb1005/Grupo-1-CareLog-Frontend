@@ -12,15 +12,36 @@ import {
   useToast,
 } from "../../components/ui";
 import { useSesion } from "../../context/SesionContext";
-import { listarAsientos } from "../../servicios/sistema";
-import { useAsync } from "../../lib/useAsync";
+import { listarLibroMayor, type AsientoApi } from "../../servicios/consultas";
+import { useConsulta } from "../../lib/useConsulta";
+import { fechas } from "../../lib/fechas";
+import type { Asiento } from "../../mocks/sistema";
 import { dinero } from "../../lib/pagos";
+
+const CUENTAS = { CLIENTE: "client_funding", ESCROW: "escrow_hold", CUIDADOR: "caregiver_payable", PLATAFORMA: "platform_revenue", BANCO: "bank_payout" };
+
+function aAsiento(a: AsientoApi): Asiento {
+  const mala = a.TIPO === "PENALTY";
+  return {
+    id: a.ID_ASIENTO.slice(0, 8),
+    tipo: a.TIPO,
+    turno: a.TITULO ?? "—",
+    icono: mala ? "x" : a.TIPO === "ESCROW_HOLD" ? "lock" : "check",
+    fecha: fechas.clave(a.FECHA_HORA),
+    tono: mala ? "bad" : "ok",
+    lineas: a.LINEAS.map((l) => ({ cuenta: CUENTAS[l.CUENTA], debito: l.DEBITO, credito: l.CREDITO })),
+  };
+}
 
 export function LibroMayor() {
   const toast = useToast();
   const { sesion } = useSesion();
   const [exportando, setExportando] = useState(false);
-  const { datos, cargando, error, recargar } = useAsync(listarAsientos);
+  const consulta = useConsulta("agencia-libro", listarLibroMayor, 30_000);
+  const datos = consulta.data?.map(aAsiento);
+  const cargando = consulta.isPending;
+  const error = consulta.error?.message;
+  const recargar = () => void consulta.refetch();
 
   if (cargando) {
     return <Estado tipo="cargando" />;
@@ -81,7 +102,7 @@ export function LibroMayor() {
   return (
     <>
       <PageHeader
-        title="Libro mayor de ejemplo"
+        title="Libro mayor"
         actions={
           <Button
             variante="pri"

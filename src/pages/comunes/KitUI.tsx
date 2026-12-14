@@ -56,7 +56,7 @@ export function KitUI() {
           <Chips valor={chip} onChange={setChip} opciones={[{ valor: 'todos', etiqueta: 'Todos' }, { valor: 'activos', etiqueta: 'Activos', icon: 'activity' }, { valor: 'pasados', etiqueta: 'Pasados' }]} />
           <Tabs valor={tab} onChange={setTab} opciones={[{ valor: 'a', etiqueta: 'Próximos', icon: 'cal' }, { valor: 'b', etiqueta: 'Historial', icon: 'clock' }]} />
           <div className="row">
-            <Switch activo={sw} onChange={setSw} etiqueta="Avisos por correo" /> <span>Avisos por correo</span>
+            <Switch activo={sw} onChange={setSw} etiqueta="Interruptor de ejemplo" /> <span>Interruptor de ejemplo</span>
             <NumberStepper valor={n} onChange={setN} sufijo=" h" etiqueta="Horas" />
             <span className="sub">Neto estimado: <b>{dinero(pago.neto)}</b></span>
           </div>

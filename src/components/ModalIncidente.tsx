@@ -1,47 +1,31 @@
 import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { Button, Flag, Icon, Modal, Switch, Textarea } from './ui'
-import { reportarIncidente, type Incidente } from '../servicios/turnoEnCurso'
-import { TIPOS_INCIDENTE } from '../mocks/cuenta'
+import { reportarIncidente, TIPOS_INCIDENTE, type Gravedad } from '../servicios/operaciones'
 
-const GRAVEDADES: ['LOW' | 'MEDIUM' | 'HIGH', string, 'neu' | 'warn' | 'bad'][] = [['LOW', 'Bajo', 'neu'], ['MEDIUM', 'Medio', 'warn'], ['HIGH', 'Alto', 'bad']]
+const GRAVEDADES: [Gravedad, string, 'neu' | 'warn' | 'bad'][] = [['BAJA', 'Bajo', 'neu'], ['MEDIA', 'Medio', 'warn'], ['ALTA', 'Alto', 'bad']]
 
-/** Reportar incidente durante el turno. Steve (S4): sin endpoint todavía; `reportarIncidente` está simulado. */
-export function ModalIncidente({ abierto, onCerrar, turno }: { abierto: boolean; onCerrar: () => void; turno: string }) {
+/** Reportar incidente durante el turno. Se monta solo mientras está abierto. */
+export function ModalIncidente({ turnoId, turno, onCerrar }: { turnoId: string; turno: string; onCerrar: () => void }) {
   const [tipo, setTipo] = useState<string | null>(null)
-  const [gravedad, setGravedad] = useState<Incidente['gravedad']>('MEDIUM')
+  const [gravedad, setGravedad] = useState<Gravedad>('MEDIA')
   const [nota, setNota] = useState('')
-  const [foto, setFoto] = useState(false)
   const [familia, setFamilia] = useState(true)
-  const [enviado, setEnviado] = useState(false)
-  const [enviando, setEnviando] = useState(false)
+  const [clave] = useState(() => crypto.randomUUID())
+  const envio = useMutation({ mutationFn: reportarIncidente })
+  const alto = gravedad === 'ALTA'
 
-  const alto = gravedad === 'HIGH'
-  const tipoActual = TIPOS_INCIDENTE.find((t) => t[0] === tipo)
-
-  const cerrar = () => {
-    onCerrar()
-    setTimeout(() => { setTipo(null); setGravedad('MEDIUM'); setNota(''); setFoto(false); setFamilia(true); setEnviado(false) }, 250)
-  }
-  const enviar = async () => {
-    if (!tipo) return
-    setEnviando(true)
-    await reportarIncidente({ tipo, gravedad, nota, foto, avisarFamilia: familia || alto })
-    setEnviando(false)
-    setEnviado(true)
-  }
   return (
-    <Modal abierto={abierto} titulo="Reportar incidente" subtitulo={`Sra. Davis · ${turno}`} onCerrar={cerrar}>
-      {enviado ? (
+    <Modal abierto titulo="Reportar incidente" subtitulo={turno} onCerrar={() => { if (!envio.isPending) onCerrar() }}>
+      {envio.isSuccess ? (
         <div className="idone">
           <span className={`okc ${alto ? 'bad' : ''}`}><Icon name="check" size="xl" /></span>
           <b>Incidente enviado</b>
           <div className="ichips">
             <Flag tone="ok" icon="shield">Agencia avisada</Flag>
             {(familia || alto) && <Flag tone="ok" icon="users">Familia avisada</Flag>}
-            <Flag tone={alto ? 'bad' : gravedad === 'MEDIUM' ? 'warn' : 'neu'} icon={tipoActual?.[1] ?? 'alert'}>{tipoActual?.[2]} · {GRAVEDADES.find((g) => g[0] === gravedad)![1]}</Flag>
           </div>
-          <p className="sub">Queda en el registro del turno y la agencia lo revisa.</p>
-          <Button variante="pri" block onClick={cerrar}>Listo</Button>
+          <Button variante="pri" block onClick={onCerrar}>Listo</Button>
         </div>
       ) : (
         <>
@@ -62,24 +46,22 @@ export function ModalIncidente({ abierto, onCerrar, turno }: { abierto: boolean;
           {alto && (
             <div className="note bad" style={{ marginTop: 12, alignItems: 'center' }}>
               <Icon name="phone" size="s" /><span className="grow">¿Hay riesgo de vida? Llama primero al 911.</span>
-              <a className="btn sm dsolid" href="tel:911" style={{ textDecoration: "none" }}>Llamar</a>
+              <a className="btn sm dsolid" href="tel:911" style={{ textDecoration: 'none' }}>Llamar</a>
             </div>
           )}
           <div className="ilab"><Icon name="pen" size="s" />Qué pasó</div>
-          <Textarea etiqueta="Descripción del incidente" rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej.: resbaló al levantarse, no se golpeó la cabeza" />
-          <div className="row" style={{ gap: 8, marginTop: 8 }}>
-            <Button sm variante={foto ? 'pri' : undefined} icon={foto ? 'check' : 'camera'} onClick={() => setFoto((v) => !v)}>{foto ? '1 foto' : 'Foto'}</Button>
-          </div>
+          <Textarea etiqueta="Descripción del incidente" rows={3} maxLength={500} value={nota} onChange={e => setNota(e.target.value)} placeholder="Ej.: resbaló al levantarse, no se golpeó la cabeza" />
           <div className="irow">
             <span className="grow"><Icon name="users" size="s" />Avisar a la familia</span>
             {alto ? <Flag tone="bad" icon="lock">Siempre</Flag> : <Switch activo={familia} onChange={setFamilia} etiqueta="Avisar a la familia" />}
           </div>
-          <div className="irow"><span className="grow"><Icon name="shield" size="s" />Avisar a la agencia</span><Flag tone="ok" icon="check">Siempre</Flag></div>
+          {envio.error && <p role="alert">{envio.error.message}</p>}
           <div className="iact">
-            <Button onClick={cerrar}>Cancelar</Button>
-            <Button variante="dsolid" icon="send" cargando={enviando} disabled={!tipo} onClick={enviar}>Enviar</Button>
+            <Button disabled={envio.isPending} onClick={onCerrar}>Cancelar</Button>
+            <Button variante="dsolid" icon="send" cargando={envio.isPending} disabled={!tipo || !nota.trim() || envio.isPending}
+              onClick={() => envio.mutate({ ID_TURNO: turnoId, TIPO: tipo!, GRAVEDAD: gravedad, NOTA: nota.trim(), AVISAR_FAMILIA: familia || alto, CLAVE_INTENTO: clave })}>Enviar</Button>
           </div>
-          {!tipo && <div className="sub" style={{ textAlign: 'center', marginTop: 6 }}>Elige el tipo de incidente</div>}
+          {(!tipo || !nota.trim()) && <div className="sub" style={{ textAlign: 'center', marginTop: 6 }}>Elige el tipo y describe lo que pasó</div>}
         </>
       )}
     </Modal>

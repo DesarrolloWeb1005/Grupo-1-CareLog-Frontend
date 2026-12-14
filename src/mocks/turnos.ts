@@ -15,6 +15,7 @@ export type Pestana = 'next' | 'act' | 'past'
 export interface TareaTurno {
   descripcion: string
   obligatoria: boolean
+  completada?: boolean
 }
 
 export interface Turno {
@@ -39,6 +40,7 @@ export interface Turno {
   finISO?: string
   tareas?: TareaTurno[]
   certificaciones?: string[]
+  enDisputa?: boolean
 }
 
 export const CATEGORIAS: [string, string][] = [

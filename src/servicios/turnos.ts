@@ -1,55 +1,14 @@
-import {
-  CUIDADORES,
-  MOVIMIENTOS,
-  TURNOS,
-  type Cuidador,
-  type Movimiento,
-  type Turno,
-  type TareaTurno,
-} from '../mocks/turnos'
-import { puedeLiberarPago } from '../lib/liberaciones'
-import { calcularPago } from '../lib/pagos'
+import type { Cuidador, TareaTurno, Turno } from '../mocks/turnos'
+import { fechas, iconoDeTurno, inicialesDeNombre } from '../lib/fechas'
 import { listarMetodosPago, type MetodoPago } from './metodosPago'
 import { api } from './api'
-import { obtenerSesion } from './sesion'
+import {
+  listarCuidadoresApi, listarTurnosApi, obtenerCuidadorApi, obtenerTurnoApi, resumenPagos,
+  type CuidadorApi, type ResumenPagosApi, type TurnoApi,
+} from './consultas'
 import { ErrorApi } from '../lib/errores'
 
-const espera = <T>(valor: T, ms = 180) => new Promise<T>((r) => setTimeout(() => r(valor), ms))
-
-export type TurnoFamilia = Turno & { direccion?: string }
-let turnosDemo: TurnoFamilia[] = TURNOS.map((t) => ({ ...t }))
-const turnosPorUsuario = new Map<string, TurnoFamilia[]>()
-
-function uid() {
-  const id = obtenerSesion()?.usuario.id
-  if (!id) throw new ErrorApi(401, 'Inicia sesión para gestionar tus turnos.')
-  return id
-}
-
-function leerTurnos(usuario: string) {
-  const memoria = turnosPorUsuario.get(usuario)
-  if (memoria) return memoria
-  try {
-    const filas: unknown = JSON.parse(localStorage.getItem(`carelog.turnos.${usuario}`) ?? '[]')
-    return Array.isArray(filas) ? filas as TurnoFamilia[] : []
-  } catch {
-    return []
-  }
-}
-
-function guardarTurno(usuario: string, turno: TurnoFamilia) {
-  const previos = leerTurnos(usuario)
-  const nuevo = previos.some(t => t.id === turno.id)
-    ? previos.map(t => t.id === turno.id ? turno : t)
-    : [turno, ...previos]
-  turnosPorUsuario.set(usuario, nuevo)
-  try { localStorage.setItem(`carelog.turnos.${usuario}`, JSON.stringify(nuevo)) } catch {
-    // El turno sigue disponible en memoria si falla el almacenamiento del navegador.
-  }
-  return turno
-}
-
-export const esEjemplo = (id: string) => TURNOS.some(turno => turno.id === id)
+export type TurnoFamilia = Turno & { direccion?: string; historial?: Record<string, string> }
 
 export interface CertificacionApi {
   ID_CERTIFICACION: string
@@ -57,37 +16,26 @@ export interface CertificacionApi {
 }
 
 export interface PerfilFamiliaApi {
+  NOMBRE_PACIENTE: string
   DIRECCION: string
   LATITUD: string | number
   LONGITUD: string | number
   REQUIERE_MEDICACION: boolean
 }
 
-interface TurnoApi {
-  ID_TURNO: string
-  ID_CUIDADOR: string | null
-  ESTADO: Turno['estado']
-  FECHA_HORA_INICIO: string
-  FECHA_HORA_FIN: string
-  HORAS_ESTIMADAS: string | number
-  TARIFA_BASE_HORA: string | number
-  BONO_URGENCIA: string | number
-  DIRECCION: string
-}
-
-const reloj = new Intl.DateTimeFormat('es-HN', {
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Tegucigalpa',
-})
-
-function consolidar(base: TurnoFamilia, turno: TurnoApi): TurnoFamilia {
+export function aTurno(t: TurnoApi): TurnoFamilia {
+  const inicio = t.FECHA_HORA_INICIO
   return {
-    ...base, id: turno.ID_TURNO, estado: turno.ESTADO, cuidadorId: turno.ID_CUIDADOR,
-    pestana: ['CANCELLED_NO_FEE', 'CANCELLED_WITH_PENALTY', 'COMPLETED', 'SETTLED'].includes(turno.ESTADO)
-      ? 'past' : turno.ESTADO === 'IN_PROGRESS' ? 'act' : 'next',
-    inicioISO: turno.FECHA_HORA_INICIO, finISO: turno.FECHA_HORA_FIN,
-    inicio: reloj.format(new Date(turno.FECHA_HORA_INICIO)), fin: reloj.format(new Date(turno.FECHA_HORA_FIN)),
-    horas: Number(turno.HORAS_ESTIMADAS), tarifa: Number(turno.TARIFA_BASE_HORA),
-    bono: Number(turno.BONO_URGENCIA), direccion: turno.DIRECCION,
+    id: t.ID_TURNO, tipo: t.TITULO, icono: iconoDeTurno(t.TITULO), para: t.PACIENTE ?? '',
+    diaSemana: fechas.diaSemana(inicio), dia: fechas.dia(inicio), mes: fechas.mes(inicio),
+    inicio: fechas.hora(inicio), fin: fechas.hora(t.FECHA_HORA_FIN), inicioISO: inicio, finISO: t.FECHA_HORA_FIN,
+    horas: Number(t.HORAS_ESTIMADAS), tarifa: Number(t.TARIFA_BASE_HORA), bono: Number(t.BONO_URGENCIA),
+    estado: t.ESTADO, enDisputa: t.DISPUTA_ABIERTA, cuidadorId: t.ID_CUIDADOR, direccion: t.DIRECCION, auditoria: t.EN_REVISION && t.ESTADO === 'COMPLETED',
+    pestana: ['CANCELLED_NO_FEE', 'CANCELLED_WITH_PENALTY', 'COMPLETED', 'SETTLED'].includes(t.ESTADO)
+      ? 'past' : t.ESTADO === 'IN_PROGRESS' ? 'act' : 'next',
+    tareas: (t.TAREAS ?? []).map(x => ({ descripcion: x.DESCRIPCION, obligatoria: x.OBLIGATORIA, completada: x.COMPLETADA })),
+    certificaciones: t.CERTIFICACIONES ?? [],
+    historial: Object.fromEntries((t.HISTORIAL ?? []).map(h => [h.ESTADO_NUEVO, fechas.completa(h.FECHA_HORA)])),
   }
 }
 
@@ -110,26 +58,21 @@ export interface NuevoTurno {
   requiereElevacion: boolean
 }
 
-// Las consultas de turnos usan los ejemplos y las respuestas guardadas de este navegador.
-export async function listarTurnos() {
-  return [...leerTurnos(uid()), ...turnosDemo]
-}
-export const obtenerTurno = async (id: string) => {
-  const t = (await listarTurnos()).find((x) => x.id === id)
-  if (!t) throw new Error('No encontramos ese turno')
-  return espera({ ...t })
-}
-export const listarCuidadores = () => espera([...CUIDADORES])
-export const obtenerCuidador = async (id: string): Promise<Cuidador> => {
-  const c = CUIDADORES.find((x) => x.id === id)
-  if (!c) throw new Error('No encontramos a ese cuidador')
-  return espera(c)
-}
+export const listarTurnos = async (signal?: AbortSignal) => (await listarTurnosApi(signal)).map(aTurno)
+export const obtenerTurno = async (id: string, signal?: AbortSignal) => aTurno(await obtenerTurnoApi(id, signal))
 
-export async function crearTurno(n: NuevoTurno): Promise<Turno> {
-  const usuario = uid()
-  const turno = await api<TurnoApi>('/shifts', {
-    method: 'POST',
+const aCuidador = (c: CuidadorApi): Cuidador => ({
+  id: c.ID_USER, nombre: c.NOMBRE, iniciales: inicialesDeNombre(c.NOMBRE), rol: c.BIOGRAFIA ?? 'Cuidador',
+  certificaciones: c.CERTIFICACIONES, turnos: c.TURNOS,
+  puntualidad: c.PUNTUALIDAD === null ? 'sin llegadas' : `${c.PUNTUALIDAD} %`,
+})
+export const listarCuidadores = async (signal?: AbortSignal) => (await listarCuidadoresApi(signal)).map(aCuidador)
+export const obtenerCuidador = async (id: string, signal?: AbortSignal) => aCuidador(await obtenerCuidadorApi(id, signal))
+
+/** Crea un borrador, o reemplaza el indicado en `editarId`. */
+export async function crearTurno(n: NuevoTurno & { editarId?: string }): Promise<TurnoFamilia> {
+  const turno = await api<TurnoApi>(n.editarId ? `/shifts/${n.editarId}` : '/shifts', {
+    method: n.editarId ? 'PUT' : 'POST',
     body: {
       TITULO: n.tipo,
       FECHA_HORA_INICIO: n.inicioISO,
@@ -145,51 +88,18 @@ export async function crearTurno(n: NuevoTurno): Promise<Turno> {
       TAREAS: n.tareas.map(t => ({ DESCRIPCION: t.descripcion, OBLIGATORIA: t.obligatoria })),
     },
   })
-  return guardarTurno(usuario, consolidar({
-    id: turno.ID_TURNO,
-    tipo: n.tipo,
-    icono: n.icono,
-    para: n.para,
-    diaSemana: n.diaSemana,
-    dia: n.dia,
-    mes: n.mes,
-    inicio: n.inicio,
-    fin: '',
-    horas: n.horas,
-    tarifa: n.tarifa,
-    bono: n.bono,
-    inicioISO: n.inicioISO,
-    finISO: n.finISO,
-    tareas: n.tareas.map((t) => ({ ...t })),
-    certificaciones: n.certificaciones.map(c => c.NOMBRE),
-    estado: 'DRAFT',
-    cuidadorId: null,
-    pestana: 'next',
-  }, turno))
-}
-
-function turnoPropio(usuario: string, id: string) {
-  const turno = leerTurnos(usuario).find(t => t.id === id)
-  if (!turno) throw new Error('Crea un turno con tu cuenta para realizar esta acción.')
-  return turno
+  return aTurno({ ...turno, PACIENTE: n.para })
 }
 
 export async function publicarTurno(id: string) {
-  const usuario = uid()
-  const base = turnoPropio(usuario, id)
-  const turno = await api<TurnoApi>('/shifts', { method: 'PUT', body: { ID_TURNO: id } })
-  return guardarTurno(usuario, consolidar(base, turno))
+  return aTurno(await api<TurnoApi>('/shifts', { method: 'PUT', body: { ID_TURNO: id } }))
 }
 
 export async function cancelarTurno(id: string, motivo: string) {
-  const usuario = uid()
-  const base = turnoPropio(usuario, id)
-  const turno = await api<TurnoApi>('/shifts/cancel', { method: 'POST', body: { ID_TURNO: id, MOTIVO: motivo.trim() } })
-  return guardarTurno(usuario, consolidar(base, turno))
+  return aTurno(await api<TurnoApi>('/shifts/cancel', { method: 'POST', body: { ID_TURNO: id, MOTIVO: motivo.trim() } }))
 }
 
 export function abrirDisputa(id: string, motivo: string, descripcion: string) {
-  turnoPropio(uid(), id)
   return api<{ ID_DISPUTA: string }>('/disputes', {
     method: 'POST',
     body: { ID_TURNO: id, MOTIVO: `${motivo}: ${descripcion.trim()}` },
@@ -197,17 +107,12 @@ export function abrirDisputa(id: string, motivo: string, descripcion: string) {
 }
 
 export async function generarQr(id: string, tipo: 'entrada' | 'salida') {
-  const usuario = uid()
-  const base = turnoPropio(usuario, id)
   const ruta = tipo === 'entrada' ? 'check-in' : 'check-out'
   const qr = await api<{ TOKEN_QR: string; EXPIRA_EN: string }>(`/shifts/${id}/${ruta}/qr`, { method: 'POST' })
   const vence = Date.parse(qr?.EXPIRA_EN)
   if (typeof qr?.TOKEN_QR !== 'string' || !qr.TOKEN_QR.trim() || !Number.isFinite(vence)) {
     throw new ErrorApi(502, 'La API no devolvió un código QR válido.')
   }
-  const estado = tipo === 'entrada' ? 'CLAIMED' : 'IN_PROGRESS'
-  const pestana = tipo === 'entrada' ? 'next' : 'act'
-  guardarTurno(usuario, { ...base, estado, pestana })
   return { token: qr.TOKEN_QR, vence }
 }
 
@@ -218,57 +123,9 @@ export function explicarConflictoTurno(error: unknown) {
   return error instanceof Error ? error.message : 'No se pudo completar la acción.'
 }
 
-export interface ResumenPagos {
-  retenido: number
-  turnosRetenidos: Turno[]
-  pagadoMes: number
-  penalizaciones: number
-  tarjeta: string
-  movimientos: Movimiento[]
-  metodos: MetodoPago[]
-}
+export type PagosFamilia = ResumenPagosApi & { metodos: MetodoPago[] }
 
-export async function obtenerResumenPagos(signal?: AbortSignal): Promise<ResumenPagos> {
-  const retenidos = turnosDemo.filter((t) =>
-    ['CLAIMED', 'IN_PROGRESS', 'COMPLETED'].includes(t.estado),
-  )
-
-  const retenido = retenidos.reduce(
-    (total, turno) => total + calcularPago(turno).bruto,
-    0,
-  )
-
-  const metodos = await listarMetodosPago(signal)
-  const predeterminada = metodos.find(m => m.predeterminada)
-
-  return espera({
-    retenido,
-    turnosRetenidos: retenidos,
-    pagadoMes: 2840.5,
-    penalizaciones: 44,
-    tarjeta: predeterminada
-      ? [predeterminada.tipo, predeterminada.ultimos4 ? `•••• ${predeterminada.ultimos4}` : ''].filter(Boolean).join(' ')
-      : '',
-    metodos,
-    movimientos: MOVIMIENTOS,
-  })
-}
-
-/** Liberación simulada después de 24 horas, sin auditoría pendiente. */
-export async function liberarPagoFamilia(id: string) {
-  const turno = turnosDemo.find((t) => t.id === id)
-
-  if (!turno) {
-    throw new Error('No encontramos ese turno.')
-  }
-
-  if (!puedeLiberarPago(turno)) {
-    throw new Error(
-      'El pago requiere 24 horas desde el cierre y no tener auditoría pendiente.',
-    )
-  }
-
-  const liquidado: Turno = { ...turno, estado: 'SETTLED', pestana: 'past' }
-  turnosDemo = turnosDemo.map(t => t.id === id ? liquidado : t)
-  return espera(liquidado)
+export async function obtenerResumenPagos(signal?: AbortSignal): Promise<PagosFamilia> {
+  const [resumen, metodos] = await Promise.all([resumenPagos(signal), listarMetodosPago(signal)])
+  return { ...resumen, metodos }
 }

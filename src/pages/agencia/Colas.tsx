@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Estado, Flag, IGrid, Icon, Meta, Note, PageHeader, Section, Stats, Tile, useToast } from '../../components/ui'
+import { Button, Card, Estado, Flag, Note, PageHeader } from '../../components/ui'
 import { useSesion } from '../../context/SesionContext'
 import { listarTrabajosIa, type EstadoTrabajo } from '../../servicios/trabajosIa'
-import { useAsync } from '../../lib/useAsync'
-import { ejecutarLiberacion, obtenerColas, reintentarTrabajo } from '../../servicios/sistema'
-import { useState } from 'react'
+import { reintentarTrabajo } from '../../servicios/sistema'
+import { estadoColas } from '../../servicios/operaciones'
+import { useConsulta } from '../../lib/useConsulta'
+import { fechas } from '../../lib/fechas'
 import { AccionPorId } from './AccionPorId'
 
 const etiquetas: Record<EstadoTrabajo, string> = {
@@ -74,53 +75,25 @@ export function Colas() {
 }
 
 function OtrasColas() {
-  const toast = useToast()
-  const { datos, cargando, error, recargar } = useAsync(obtenerColas)
-  const [ejecutando, setEjecutando] = useState(false)
-
-  async function liberar() {
-    setEjecutando(true)
-    try {
-      const resultado = await ejecutarLiberacion()
-      toast(`${resultado.liberados} liberados en la simulación`)
-    } finally {
-      setEjecutando(false)
-    }
-  }
-
+  const colas = useConsulta('agencia-colas', estadoColas, 30_000)
+  if (colas.isPending) return <Estado tipo="cargando" />
+  if (colas.error) return <Estado tipo="error" detalle={colas.error.message} />
+  const { LIQUIDACION: l, RIESGO: r, AVISOS: a } = colas.data
   return (
-    <Section title="Otras colas" icon="list">
-      <p className="sub">Datos de ejemplo de las colas de pagos, riesgo y avisos.</p>
-      {cargando && <Estado tipo="cargando" />}
-      {error && <Estado tipo="error" detalle={error} accion={<Button sm onClick={recargar}>Reintentar</Button>} />}
-      {datos && (
-        <>
-          <IGrid min={200}>
-            {datos.colas.filter(cola => cola.nombre !== 'shift-check-out').map(cola => (
-              <div key={cola.nombre} className="icard col">
-                <span className="row">
-                  <span className="ti ok"><Icon name={cola.icono} size="l" /></span>
-                  <b className="mono grow">{cola.nombre}</b>
-                  <Flag tone={cola.fallidos ? 'bad' : 'ok'}>{cola.fallidos}</Flag>
-                </span>
-                <span className="meta"><Meta icon="clock">{cola.espera} en espera</Meta><Meta icon="activity">{cola.activos} activos</Meta></span>
-              </div>
-            ))}
-          </IGrid>
-          <Section title="Liberación de pagos" icon="clock">
-            <Card>
-              <Stats cols3>
-                <Tile icon="clock" value={datos.liberacion.frecuencia} label="frecuencia" tone="neu" />
-                <Tile icon="check" value={datos.liberacion.liberados} label="liberados 08:00" />
-                <Tile icon="cal" value={datos.liberacion.proxima} label="próxima" tone="neu" />
-              </Stats>
-              <Button icon="bolt" cargando={ejecutando} disabled={ejecutando} onClick={() => void liberar()}>
-                Simular liberación
-              </Button>
-            </Card>
-          </Section>
-        </>
-      )}
-    </Section>
+    <>
+      <Card>
+        <div className="row wrap"><b className="grow">Liquidación de pagos</b><Flag tone={l.ACTIVA ? 'ok' : 'warn'}>{l.ACTIVA ? 'Activa, cada hora' : 'Desactivada'}</Flag></div>
+        <p className="sub">{l.LISTOS} listos · {l.EN_ESPERA} en espera de 24 h</p>
+        <p className="sub">Retenidos: {l.POR_IA} sin procesar por la IA · {l.POR_REVISION} en revisión · {l.POR_DISPUTA} en disputa</p>
+      </Card>
+      <Card>
+        <b>Riesgo de turnos</b>
+        <p className="sub">{r.ALERTAS} alertas{r.ULTIMO_CALCULO ? ` · último cálculo ${fechas.completa(r.ULTIMO_CALCULO)}` : ''}</p>
+      </Card>
+      <Card>
+        <b>Avisos en la aplicación</b>
+        <p className="sub">{a.TOTAL} para ti{a.ULTIMO ? ` · último ${fechas.completa(a.ULTIMO)}` : ''}</p>
+      </Card>
+    </>
   )
 }

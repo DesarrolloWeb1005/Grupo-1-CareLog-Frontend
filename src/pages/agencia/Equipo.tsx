@@ -1,117 +1,126 @@
-import { useState } from 'react'
-import { Avatar, Bar, Button, Estado, Flag, IGrid, Icon, Input, Meta, Modal, Note, PageHeader, Section, Stats, Textarea, Tile, useToast } from '../../components/ui'
-import { invitarCuidador, listarEquipo, resolverCertificacionEjemplo, verificarCertificacion } from '../../servicios/sistema'
-import { useAsync } from '../../lib/useAsync'
-import type { MiembroEquipo } from '../../mocks/sistema'
-import { AccionPorId } from './AccionPorId'
+import { useState, type FormEvent } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { Avatar, Button, Estado, Flag, IGrid, Icon, Meta, Input, Modal, Note, PageHeader, Section, Stats, Textarea, Tile, useToast } from '../../components/ui'
+import { verificarCertificacion } from '../../servicios/sistema'
+import { habilitarCuidador, listarEquipo } from '../../servicios/consultas'
+import { useConsulta } from '../../lib/useConsulta'
+import { invitarCuidador, rechazarCertificacion } from '../../servicios/operaciones'
+import { inicialesDeNombre } from '../../lib/fechas'
 
-/** Equipo de la agencia. Cada cuidador abre su detalle con sus certificaciones (aprobar / rechazar con motivo). */
+/** Equipo de la agencia: verificar certificaciones y habilitar cuidadores para tomar turnos. */
 export function Equipo() {
   const toast = useToast()
-  const { datos, cargando, error, recargar } = useAsync(listarEquipo)
-  const [abierto, setAbierto] = useState<MiembroEquipo | null>(null)
+  const consulta = useConsulta('agencia-equipo', listarEquipo, 30_000)
+  const [abierto, setAbierto] = useState<string | null>(null)
+  const [rechazo, setRechazo] = useState<{ id: string; motivo: string } | null>(null)
   const [invitando, setInvitando] = useState(false)
-  const [correo, setCorreo] = useState('')
-  const [rechazando, setRechazando] = useState<string | null>(null)
-  const [motivo, setMotivo] = useState('')
-  const [ocupado, setOcupado] = useState(false)
+  const accion = useMutation({
+    mutationFn: (ejecutar: () => Promise<unknown>) => ejecutar(),
+    onSuccess: () => { setRechazo(null); void consulta.refetch() },
+    onError: error => toast(error.message, 'alert'),
+  })
 
-  if (cargando) return <Estado tipo="cargando" />
-  if (error || !datos) return <Estado tipo="error" detalle={error ?? undefined} accion={<Button sm icon="refresh" onClick={recargar}>Reintentar</Button>} />
-
-  const actual = abierto ? datos.find((m) => m.id === abierto.id) ?? abierto : null
-  const enRevision = datos.flatMap((m) => m.certs).filter((c) => c.estado === 'pendiente').length
-
-  const decidir = async (certId: string, decision: 'aprobar' | 'rechazar') => {
-    if (!actual) return
-    setOcupado(true)
-    try {
-      await resolverCertificacionEjemplo(actual.id, certId, decision, motivo)
-      toast(decision === 'aprobar' ? 'Certificación aprobada' : 'Certificación rechazada', decision === 'aprobar' ? 'check' : 'x')
-      setRechazando(null)
-      setMotivo('')
-      recargar()
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'No se pudo guardar', 'alert')
-    } finally {
-      setOcupado(false)
-    }
-  }
+  if (consulta.isPending) return <Estado tipo="cargando" />
+  if (consulta.error) return <Estado tipo="error" detalle={consulta.error.message} accion={<Button sm icon="refresh" onClick={() => void consulta.refetch()}>Reintentar</Button>} />
+  const datos = consulta.data
+  const actual = datos.find(m => m.ID_USER === abierto)
+  const porVerificar = datos.flatMap(m => m.CERTIFICACIONES).filter(c => !c.VERIFICADA).length
 
   return (
     <>
-      <PageHeader title="Equipo" actions={<Button icon="plus" onClick={() => setInvitando(true)}>Simular invitación</Button>} />
-      <AccionPorId titulo="Verificar certificación" campo="ID de la solicitud" icono="award"
-        ayuda="Pide al cuidador el ID_CUIDADOR_CERT que recibe al registrar su certificación."
-        ejecutar={async id => {
-          const { ID_CUIDADOR_CERT, VERIFICADA } = await verificarCertificacion(id)
-          return `${ID_CUIDADOR_CERT} · ${VERIFICADA ? 'Verificada' : 'Pendiente'}`
-        }}
-      />
-      <p className="sub">Equipo de ejemplo · las acciones sobre estos cuidadores son simuladas.</p>
-      <Stats>
-        <Tile icon="users" value={24} label="activos" />
-        <Tile icon="clock" value={3} label="certificaciones por vencer" tone="warn" />
-        <Tile icon="alert" value={enRevision} label="en revisión" tone="bad" />
+      <PageHeader title="Equipo" actions={<Button variante="pri" icon="plus" onClick={() => setInvitando(true)}>Invitar cuidador</Button>} />
+      {invitando && <Invitar onCerrar={() => setInvitando(false)} />}
+      <Stats cols3>
+        <Tile icon="users" value={datos.length} label="cuidadores" />
+        <Tile icon="check" value={datos.filter(m => m.VERIFICADO).length} label="habilitados" />
+        <Tile icon="alert" value={porVerificar} label="certificaciones por revisar" tone="warn" />
       </Stats>
 
       <Section title="Cuidadores" icon="users">
+        {datos.length === 0 && <Estado tipo="vacio" titulo="Aún no hay cuidadores" detalle="Aparecen cuando completan su perfil." />}
         <IGrid min={200}>
-          {datos.map((m) => (
-            <button key={m.id} type="button" className="icard col center" onClick={() => setAbierto(m)}>
-              <span style={{ margin: '0 auto' }}><Avatar iniciales={m.iniciales} size={56} /></span>
-              <span><b style={{ display: 'block' }}>{m.nombre}</b><span className="sub">{m.rol}</span></span>
-              <span className="row" style={{ width: '100%', gap: 8 }}>
-                <span className="ti ok"><Icon name="clock" size="s" /></span>
-                <span className="grow"><Bar value={m.puntualidad} /></span>
-                <b style={{ fontSize: '.8125rem' }}>{m.puntualidad} %</b>
-              </span>
+          {datos.map(m => (
+            <button key={m.ID_USER} type="button" className="icard col center" onClick={() => setAbierto(m.ID_USER)}>
+              <span style={{ margin: '0 auto' }}><Avatar iniciales={inicialesDeNombre(m.NOMBRE)} size={56} /></span>
+              <span><b style={{ display: 'block' }}>{m.NOMBRE}</b><span className="sub">{m.CORREO}</span></span>
               <span className="row" style={{ gap: 6, justifyContent: 'center' }}>
-                <Meta icon="award">{m.certificaciones} cert.</Meta>
-                {m.aviso === 'vence' && <Flag tone="warn" icon="clock">Vence</Flag>}
-                {m.aviso === 'riesgo' && <Flag tone="bad" icon="alert">Riesgo</Flag>}
+                <Meta icon="award">{m.CERTIFICACIONES.length} cert.</Meta>
+                <Meta icon="clock">{m.PUNTUALIDAD === null ? 'sin llegadas' : `${m.PUNTUALIDAD} %`}</Meta>
+                {m.VERIFICADO ? <Flag tone="ok" icon="check">Habilitado</Flag> : <Flag tone="warn" icon="lock">Sin habilitar</Flag>}
               </span>
             </button>
           ))}
         </IGrid>
       </Section>
 
-      <Modal abierto={!!actual} titulo={actual?.nombre ?? ''} subtitulo={actual ? `${actual.rol} · puntualidad ${actual.puntualidad} %` : ''} icono="user" onCerrar={() => { setAbierto(null); setRechazando(null) }}>
+      <Modal abierto={!!actual} titulo={actual?.NOMBRE ?? ''} subtitulo={actual?.CORREO} icono="user" onCerrar={() => setAbierto(null)}>
         <div className="ilab"><Icon name="award" size="s" />Certificaciones</div>
-        {actual?.certs.map((c) => (
-          <div key={c.id}>
+        {actual?.CERTIFICACIONES.length === 0 && <Note>No ha registrado certificaciones.</Note>}
+        {actual?.CERTIFICACIONES.map(c => (
+          <div key={c.ID_CUIDADOR_CERT}>
             <div className="irow">
-              <span className="grow"><Icon name="shield" size="s" /><b>{c.nombre}</b><span className="sub">{c.detalle}</span></span>
-              {c.estado === 'verificada' && <Flag tone="ok" icon="check">Verificada</Flag>}
-              {c.estado === 'por_vencer' && <Flag tone="warn" icon="clock">Por vencer</Flag>}
-              {c.estado === 'pendiente' && rechazando !== c.id && (
-                <span className="row" style={{ gap: 6 }}>
-                  <Button sm variante="danger" icon="x" onClick={() => setRechazando(c.id)}>Rechazar</Button>
-                  <Button sm variante="pri" icon="check" cargando={ocupado} onClick={() => decidir(c.id, 'aprobar')}>Aprobar</Button>
-                </span>
-              )}
+              <span className="grow"><Icon name="shield" size="s" /><b>{c.NOMBRE}</b>{c.FECHA_VENCIMIENTO && <span className="sub">vence {c.FECHA_VENCIMIENTO.slice(0, 10)}</span>}</span>
+              {c.URL_DOCUMENTO?.startsWith('https://')
+                ? <a className="btn sm" href={c.URL_DOCUMENTO} target="_blank" rel="noopener noreferrer">Ver documento</a>
+                : <span className="sub">Sin documento</span>}
+              {c.VERIFICADA ? <Flag tone="ok" icon="check">Verificada</Flag> : c.MOTIVO_RECHAZO ? <Flag tone="bad" icon="x">Rechazada</Flag> : <>
+                <Button sm variante="pri" icon="check" disabled={accion.isPending} onClick={() => accion.mutate(() => verificarCertificacion(c.ID_CUIDADOR_CERT))}>Aprobar</Button>
+                <Button sm variante="danger" icon="x" disabled={accion.isPending} onClick={() => setRechazo({ id: c.ID_CUIDADOR_CERT, motivo: '' })}>Rechazar</Button>
+              </>}
             </div>
-            {rechazando === c.id && (
-              <div style={{ margin: '8px 0 12px' }}>
-                <Textarea etiqueta="Motivo del rechazo" rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Explica por qué se rechaza" />
-                <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
-                  <Button sm onClick={() => setRechazando(null)}>Cancelar</Button>
-                  <Button sm variante="dsolid" icon="x" cargando={ocupado} disabled={motivo.trim().length < 5} onClick={() => decidir(c.id, 'rechazar')}>Confirmar rechazo</Button>
-                </div>
+            {c.MOTIVO_RECHAZO && <p className="sub">Motivo: {c.MOTIVO_RECHAZO}</p>}
+            {rechazo?.id === c.ID_CUIDADOR_CERT && <>
+              <Textarea etiqueta="Motivo del rechazo" rows={2} maxLength={150} value={rechazo.motivo} placeholder="Motivo del rechazo" onChange={e => setRechazo({ id: rechazo.id, motivo: e.target.value })} />
+              <div className="iact">
+                <Button sm onClick={() => setRechazo(null)}>Volver</Button>
+                <Button sm variante="dsolid" disabled={!rechazo.motivo.trim() || accion.isPending} onClick={() => accion.mutate(() => rechazarCertificacion(rechazo.id, rechazo.motivo.trim()))}>Confirmar rechazo</Button>
               </div>
-            )}
+            </>}
           </div>
         ))}
-        {actual?.aviso === 'riesgo' && <div style={{ marginTop: 12 }}><Note tone="bad" icon="alert">Puntualidad baja: revisa sus próximos turnos antes de que empiecen.</Note></div>}
-      </Modal>
-
-      <Modal abierto={invitando} titulo="Invitar cuidador" subtitulo="Le enviamos un enlace para unirse" icono="plus" onCerrar={() => setInvitando(false)}>
-        <div style={{ margin: '14px 0' }}><Input icon="mail" etiqueta="Correo del cuidador" type="email" placeholder="cuidador@ejemplo.com" value={correo} onChange={(e) => setCorreo(e.target.value)} /></div>
-        <div className="iact">
-          <Button onClick={() => setInvitando(false)}>Cancelar</Button>
-          <Button variante="pri" icon="send" disabled={!/^\S+@\S+\.\S+$/.test(correo)} onClick={async () => { await invitarCuidador(correo); toast('Invitación enviada', 'send'); setInvitando(false); setCorreo('') }}>Enviar</Button>
-        </div>
+        {actual && (
+          <div className="iact">
+            <Button variante={actual.VERIFICADO ? 'danger' : 'pri'} icon={actual.VERIFICADO ? 'x' : 'check'} cargando={accion.isPending} disabled={accion.isPending}
+              onClick={() => accion.mutate(() => habilitarCuidador(actual.ID_USER, !actual.VERIFICADO))}>
+              {actual.VERIFICADO ? 'Deshabilitar' : 'Habilitar para tomar turnos'}
+            </Button>
+          </div>
+        )}
       </Modal>
     </>
+  )
+}
+
+/** No hay envío de correo: la agencia copia el enlace y lo comparte. */
+function Invitar({ onCerrar }: { onCerrar: () => void }) {
+  const toast = useToast()
+  const [correo, setCorreo] = useState('')
+  const invitacion = useMutation({ mutationFn: invitarCuidador })
+  const enlace = invitacion.data
+    ? `${location.origin}/login?invitacion=${invitacion.data.TOKEN}&correo=${encodeURIComponent(invitacion.data.CORREO)}`
+    : ''
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    if (correo.trim() && !invitacion.isPending) invitacion.mutate(correo.trim())
+  }
+
+  return (
+    <Modal abierto titulo="Invitar cuidador" subtitulo="El enlace vence en 7 días y sirve una vez" icono="users" onCerrar={onCerrar}>
+      {enlace ? <>
+        <Note icon="mail">Comparte este enlace con {invitacion.data!.CORREO}. No se vuelve a mostrar.</Note>
+        <Input etiqueta="Enlace de invitación" readOnly value={enlace} onFocus={e => e.target.select()} />
+        <div className="iact">
+          <Button onClick={onCerrar}>Cerrar</Button>
+          <Button variante="pri" icon="check" onClick={() => void navigator.clipboard.writeText(enlace).then(() => toast('Enlace copiado', 'check'))}>Copiar enlace</Button>
+        </div>
+      </> : (
+        <form className="issue50-form" onSubmit={enviar}>
+          <Input type="email" etiqueta="Correo del cuidador" placeholder="correo@ejemplo.com" value={correo} onChange={e => setCorreo(e.target.value)} />
+          {invitacion.error && <p role="alert">{invitacion.error.message}</p>}
+          <Button type="submit" variante="pri" icon="send" cargando={invitacion.isPending} disabled={!correo.trim() || invitacion.isPending}>Crear invitación</Button>
+        </form>
+      )}
+    </Modal>
   )
 }

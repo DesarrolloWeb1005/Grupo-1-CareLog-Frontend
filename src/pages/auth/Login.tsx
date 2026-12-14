@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
 import { Button, Icon, Input, IconDefs } from '../../components/ui'
 import { INICIO_POR_ROL, ROLES, type Rol } from '../../config/navegacion'
@@ -13,12 +13,14 @@ type Errores = Partial<Record<'nombre' | 'apellido' | 'correo' | 'clave' | 'gene
 export function Login() {
   const { sesion, iniciarSesion } = useSesion()
   const { oscuro, alternar } = useTema()
-  const [rol, setRol] = useState<Exclude<Rol, 'agencia'>>('familia')
-  const [registro, setRegistro] = useState(false)
+  const [params] = useSearchParams()
+  const invitacion = params.get('invitacion') ?? undefined
+  const [rol, setRol] = useState<Exclude<Rol, 'agencia'>>(invitacion ? 'cuidador' : 'familia')
+  const [registro, setRegistro] = useState(Boolean(invitacion))
   const [verClave, setVerClave] = useState(false)
   const [nombre, setNombre] = useState('')
   const [apellido, setApellido] = useState('')
-  const [correo, setCorreo] = useState('')
+  const [correo, setCorreo] = useState(params.get('correo') ?? '')
   const [clave, setClave] = useState('')
   const [errores, setErrores] = useState<Errores>({})
   const acceso = useMutation({
@@ -27,6 +29,7 @@ export function Login() {
         await registrar({
           CORREO: correo.trim(), password: clave, ROL: rol === 'familia' ? 'CLIENTE' : 'CUIDADOR',
           PRIMER_NOMBRE: nombre.trim(), PRIMER_APELLIDO: apellido.trim(),
+          TOKEN_INVITACION: rol === 'cuidador' ? invitacion : undefined,
         })
         setRegistro(false)
         setVerClave(false)
@@ -124,7 +127,8 @@ export function Login() {
             }
           />
 
-          {registro && <div className="row" style={{ gap: 10, marginTop: 6 }} role="group" aria-label="Perfil">
+          {registro && invitacion && <p className="sub">Te invitó una agencia: crea tu cuenta de cuidador y después completa tu perfil.</p>}
+          {registro && !invitacion && <div className="row" style={{ gap: 10, marginTop: 6 }} role="group" aria-label="Perfil">
             {(['familia', 'cuidador'] as const).map((r) => (
               <button key={r} type="button" className="rolepick" aria-pressed={rol === r} onClick={() => setRol(r)}>
                 <Icon name={ROLES[r].icono} size="xl" />

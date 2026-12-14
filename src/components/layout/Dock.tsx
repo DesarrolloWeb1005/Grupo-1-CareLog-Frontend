@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Avatar, Icon } from '../ui'
 import { useSesion } from '../../context/SesionContext'
-import { useBandejaAgencia } from '../../servicios/pendientesApi'
+import { useQuery } from '@tanstack/react-query'
+import { resumenAgencia } from '../../servicios/consultas'
 import { NAV, esGrupo, type EntradaNav } from '../../config/navegacion'
 
 const CLAVE_EXPANDIDO = 'carelog.dock'
@@ -18,8 +19,11 @@ export function Dock({ expandido, onAlternar }: { expandido: boolean; onAlternar
   const [tip, setTip] = useState<{ texto: string; y: number; x: number } | null>(null)
 
   const rol = sesion!.rol
-  const { pendientes } = useBandejaAgencia()
-  const contadores = { pendientes: pendientes.length }
+  const resumen = useQuery({
+    queryKey: ['agencia-resumen', sesion?.usuario.id], queryFn: ({ signal }) => resumenAgencia(signal),
+    enabled: sesion?.rol === 'agencia', refetchInterval: 30_000,
+  })
+  const contadores = { pendientes: (resumen.data?.AUDITORIAS ?? 0) + (resumen.data?.DISPUTAS ?? 0) }
   const grupoActivo = (items: EntradaNav[]) => items.some((i) => pathname.startsWith(i.ruta))
 
   const posicionarPill = () => {

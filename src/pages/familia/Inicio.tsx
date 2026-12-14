@@ -1,10 +1,8 @@
 import { useNavigate } from 'react-router'
-import { Avatar, Button, Card, Estado, IGrid, IconCard, Meta, PageHeader, Section, StateBadge, Stats, Steps, Tile, Icon } from '../../components/ui'
+import { Avatar, Button, Card, Estado, IGrid, IconCard, Meta, PageHeader, Section, StateBadge, Steps, Icon } from '../../components/ui'
 import { Categorias, TarjetaCuidador, TarjetaTurno } from './componentes'
-import { esEjemplo, listarCuidadores, listarTurnos } from '../../servicios/turnos'
+import { listarCuidadores, listarTurnos } from '../../servicios/turnos'
 import { useFamiliaQuery } from './useFamiliaQuery'
-import { calcularPago, dinero } from '../../lib/pagos'
-import { HORAS_ESTADO } from '../../mocks/turnos'
 import { useSesion } from '../../context/SesionContext'
 
 export function Inicio() {
@@ -39,19 +37,13 @@ export function Inicio() {
                 <b style={{ fontSize: '1.3rem' }}>{cuidadorActivo?.nombre.split(' ')[0] ?? 'Cuidador asignado'} con {activo.para.toLowerCase()}</b>
                 <div className="meta">
                   <Meta icon="clock">{activo.inicio}–{activo.fin}</Meta>
-                  <Meta icon="pin">{activo.direccion ?? 'Ubicación de ejemplo'}</Meta>
+                  <Meta icon="pin">{activo.direccion}</Meta>
                 </div>
               </div>
             </div>
             <StateBadge estado={activo.estado} />
           </div>
-          <div style={{ margin: '28px 0 24px' }}><Steps estado={activo.estado} horas={esEjemplo(activo.id) ? HORAS_ESTADO : undefined} /></div>
-          {esEjemplo(activo.id) && <Stats>
-            <Tile icon="pin" value="38 m" label="llegó 09:04" />
-            <Tile icon="qr" value="QR" label="verificado" />
-            <Tile icon="pill" value="12:30" label="medicina" tone="warn" />
-            <Tile icon="lock" value={dinero(calcularPago(activo).bruto)} label="retenido"/>
-          </Stats>}
+          <div style={{ marginTop: 28 }}><Steps estado={activo.estado} /></div>
         </Card>
       ) : (
         <Estado tipo="vacio" titulo="No hay un turno en curso" detalle="Cuando un cuidador llegue, lo verás aquí en vivo." />
@@ -66,7 +58,7 @@ export function Inicio() {
                 icon={t.auditoria ? 'lock' : t.estado === 'DRAFT' ? 'pen' : 'clock'}
                 tone="warn"
                 title={t.auditoria ? 'Pago en revisión' : t.estado === 'DRAFT' ? 'Borrador sin publicar' : `${t.tipo} sin cuidador`}
-                sub={t.auditoria ? `${t.id} · medicina` : `${t.diaSemana} ${t.dia}`}
+                sub={t.auditoria ? `${t.tipo} · en revisión` : `${t.diaSemana} ${t.dia}`}
                 onClick={() => navegar(`/familia/turnos/${t.id}`)}
               />
             ))}
