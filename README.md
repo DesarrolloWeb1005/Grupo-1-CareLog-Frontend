@@ -1,36 +1,46 @@
-# React + TypeScript + Vite
+# CareLog · Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplicación web de CareLog para familias, cuidadores y agencias. Usa React, TypeScript y Vite, y
+consume la [API de CareLog](https://github.com/DesarrolloWeb1005/CareLog-API). En su carpeta `docs/`
+están el manual de usuario y el manual técnico.
 
-Currently, two official plugins are available:
+## Sin Docker
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requiere Node.js 22 o posterior.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+cp .env.example .env    # VITE_API_URL=http://localhost:3000
+npm run dev             # http://localhost:5173
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+| Comando | Qué hace |
+| --- | --- |
+| `npm test` | Pruebas con Vitest |
+| `npm run build` | Revisa tipos y genera `dist/` |
+| `npm run lint` | Revisa el código |
 
+## Estructura de `src/`
+
+| Carpeta | Contenido |
+| --- | --- |
+| `pages/` | Pantallas por rol: `auth`, `familia`, `cuidador`, `agencia`, `comunes` |
+| `components/` | Componentes compartidos; `ui/` es la base visual y `layout/` el menú |
+| `servicios/` | Llamadas a la API; todas pasan por `servicios/api.ts` |
+| `lib/` | Utilidades sin interfaz (fechas, pagos, distancias, QR) con sus pruebas |
+| `context/` | Sesión y tema |
+| `config/` | Dirección de la API y menú por rol (`navegacion.ts`) |
+| `mocks/` | Listas fijas y datos de ejemplo que quedan |
+| `styles/` | Estilos y variables de color |
+
+Las rutas y el guard por rol están en `src/App.tsx`.
+
+## Cambiar un dato de ejemplo por la API
+
+1. Escribe la función en `src/servicios/`, usando `api()` de `servicios/api.ts`.
+2. En la pantalla, léela con `useConsulta(clave, funcion)` (o `useFamiliaQuery` en familia) y
+   muestra los estados de carga y error con `<Estado />`.
+3. Quita el dato de `src/mocks/` cuando nadie más lo importe.
 
 ## Desarrollo con Docker
 

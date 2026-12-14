@@ -115,6 +115,7 @@ export interface RegistroApi {
   REVISABLE: boolean
   ANOMALIAS: { DESCRIPCION: string; SEVERIDAD: string }[]
   MEDICAMENTOS: string[]
+  TAREAS_SIN_MARCAR: string[]
   MONTO_RETENIDO: number
   ACLARACIONES: { ID_ACLARACION: string; PREGUNTA: string; RESPUESTA: string | null }[]
 }

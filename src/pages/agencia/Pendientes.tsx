@@ -96,6 +96,7 @@ function Registro({ registro: r }: { registro: RegistroApi }) {
       <p>“{r.ENTRADA_CRUDA}”</p>
       <div className="chips">
         {r.ANOMALIAS.map(a => <Flag key={a.DESCRIPCION} tone="bad" icon="alert">{a.DESCRIPCION} · {a.SEVERIDAD}</Flag>)}
+        {r.TAREAS_SIN_MARCAR.map(t => <Flag key={t} tone="warn" icon="list">Sin marcar: {t}</Flag>)}
         {r.MEDICAMENTOS.map(m => <Flag key={m} icon="pill">{m}</Flag>)}
       </div>
       {r.ACLARACIONES.map(a => (
@@ -105,7 +106,7 @@ function Registro({ registro: r }: { registro: RegistroApi }) {
       {consulta.error && <p role="alert">{consulta.error.message}</p>}
       <Button sm icon="send" disabled={!pregunta.trim() || consulta.isPending}
         onClick={() => consulta.mutate(async () => { await pedirAclaracion(r.ID_REGISTRO, pregunta.trim()); setPregunta('') })}>Pedir aclaración</Button>
-      {r.REVISABLE && !r.PROCESADO && <Note icon="clock">La IA está apagada: lee la nota y decide. Si apruebas, el cobro se hace 24 h después del cierre, sin disputas.</Note>}
+      {r.REVISABLE && !r.PROCESADO && <Note icon="clock">Esta nota no tiene análisis de la IA (está apagada o falló): léela y decide. Si apruebas y no hay disputas, el cobro se hace 24 h después del cierre.</Note>}
       {!r.REVISABLE ? <Note tone="warn" icon="clock">La IA todavía no procesa esta nota; aún no se puede revisar.</Note> : <>
         <Textarea etiqueta="Motivo de la decisión" rows={2} maxLength={120} value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Motivo de la decisión" />
         {accion.error && <p role="alert">{accion.error.message}</p>}
