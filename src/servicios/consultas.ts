@@ -112,6 +112,7 @@ export interface RegistroApi {
   ENTRADA_CRUDA: string
   FECHA_ENVIO: string
   PROCESADO: boolean
+  REVISABLE: boolean
   ANOMALIAS: { DESCRIPCION: string; SEVERIDAD: string }[]
   MEDICAMENTOS: string[]
   MONTO_RETENIDO: number

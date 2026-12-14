@@ -58,7 +58,7 @@ export function Pagos() {
       </Section>
 
       <Section title="Dinero retenido" icon="clock">
-        <Note icon="clock">El pago se libera solo, 24 horas después del cierre, si no hay disputa ni revisión pendiente.</Note>
+        <Note icon="clock">El dinero se retiene cuando un cuidador toma el turno y se cobra 24 horas después del cierre, si no hay disputa ni revisión pendiente de la agencia.</Note>
         {datos.TURNOS_RETENIDOS.length === 0 && <Estado tipo="vacio" titulo="No hay dinero retenido" />}
         <IGrid min={260}>
           {datos.TURNOS_RETENIDOS.map(t => (
