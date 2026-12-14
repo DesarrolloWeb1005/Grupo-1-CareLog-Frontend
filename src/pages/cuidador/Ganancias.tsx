@@ -46,9 +46,15 @@ export function Ganancias() {
   const [motivo, setMotivo] = useState(MOTIVOS[0]);
   const [detalle, setDetalle] = useState("");
   const [retirando, setRetirando] = useState(false);
+  const [ultimaDisputa, setUltimaDisputa] = useState<{
+    ID_DISPUTA: string;
+    ID_TURNO: string;
+    ESTADO: string;
+  } | null>(null);
   const disputa = useMutation({
     mutationFn: () => abrirDisputaCuidador(idTurno.trim(), motivo, detalle),
-    onSuccess: () => {
+    onSuccess: resultado => {
+      setUltimaDisputa(resultado);
       toast("Disputa abierta", "scale");
       setDisputando(false);
       setDetalle("");
@@ -103,8 +109,13 @@ export function Ganancias() {
           </Button>
         </>}
       />
-      {disputa.data?.ESTADO === "ABIERTA" && (
-        <Note tone="ok" icon="scale">Disputa abierta para el turno {disputa.data.ID_TURNO}.</Note>
+      {ultimaDisputa?.ESTADO === "ABIERTA" && (
+        <div role="status">
+          <Note tone="ok" icon="scale">
+            Disputa abierta · ID <code>{ultimaDisputa.ID_DISPUTA}</code>
+            <span className="sub"> · Turno {ultimaDisputa.ID_TURNO}</span>
+          </Note>
+        </div>
       )}
 
       <Stats>
