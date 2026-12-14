@@ -186,44 +186,17 @@
   }
 }
 
-/* Issue #48: Google Maps */
+/* Issue #48: mapa (Leaflet + OpenStreetMap) */
 .issue48-mapa {
   overflow: hidden;
   border-radius: 16px;
   background: var(--sunken);
   isolation: isolate;
 }
-
-.issue48-mapa-aviso {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  padding: 24px;
-  background: var(--pri-faint);
-  border: 1px dashed var(--line-2);
-  border-radius: 16px;
-  color: var(--text);
-  text-align: center;
-}
-
-.issue48-mapa-aviso strong {
-  font-size: 1.05rem;
-}
-
-.issue48-mapa-aviso p {
-  max-width: 440px;
-  margin: 0;
-  line-height: 1.6;
-  color: var(--text-2);
-}
-
-.issue48-mapa-aviso small {
-  max-width: 400px;
-  color: var(--mute);
-  line-height: 1.5;
-}
+.mapa-yo { width: 16px !important; height: 16px !important; margin: -8px 0 0 -8px; border-radius: 50%; background: #1AA3D9; border: 3px solid #fff; box-shadow: 0 1px 5px #0006; }
+.mapa-pin { width: 0; height: 0; }
+.mapa-pin span { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: #fff; color: #123B4A; border: 2px solid #1AA3D9; font-weight: 700; font-size: 11px; box-shadow: 0 1px 5px #0004; }
+.mapa-pin.on span { background: #123B4A; color: #fff; }
 
 #issue48-distancia-simulada {
   display: block;
@@ -576,4 +549,161 @@ dialog.imodal::backdrop {
 .rolepick:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* Agenda del cuidador: estado y acciones dentro de la tarjeta, sin desbordarla. */
+.agenda-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.agenda-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* QR: acciones alineadas con el resto de la página. */
+.qr-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.qr-acciones .btn {
+  min-width: 150px;
+}
+
+.escaner-subida {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.escaner-subida input[type="file"] {
+  display: none;
+}
+
+/* Turno en curso: el botón de incidente debe saltar a la vista. */
+.btn.btn-incidente {
+  font-weight: 700;
+  box-shadow: 0 0 0 4px var(--danger-soft), 0 6px 14px -6px var(--danger);
+}
+
+.btn.btn-incidente:hover {
+  filter: brightness(1.08);
+}
+
+/* Agenda: navegación entre periodos y vista de mes. */
+.agenda-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.agenda-periodo {
+  min-width: 12ch;
+  text-align: center;
+}
+
+.agenda-periodo::first-letter {
+  text-transform: uppercase;
+}
+
+.agenda-siguiente svg {
+  transform: rotate(180deg);
+}
+
+.mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mes-cab {
+  text-align: center;
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--mute);
+}
+
+.mes-dia {
+  min-width: 0;
+  min-height: 104px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(18, 59, 74, .06);
+}
+
+.mes-dia.today {
+  outline: 2px solid var(--acc);
+}
+
+.mes-dia.fuera {
+  opacity: .45;
+}
+
+.mes-num {
+  all: unset;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: .9rem;
+}
+
+.mes-turno {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--pri-soft);
+  font-size: .72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.mes-turno.live {
+  background: var(--pri);
+  color: var(--on-pri);
+}
+
+.mes-num:focus-visible,
+.mes-turno:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+@media (max-width: 860px) {
+  .mes {
+    gap: 4px;
+  }
+
+  .mes-dia {
+    min-height: 72px;
+    padding: 4px;
+  }
+
+  .mes-turno {
+    padding: 2px;
+    text-align: center;
+  }
+
+  .mes-turno span {
+    display: none;
+  }
 }

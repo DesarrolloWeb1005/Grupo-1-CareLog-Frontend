@@ -55,6 +55,8 @@ export interface NuevoTurno {
   tareas: TareaTurno[]
   certificaciones: CertificacionApi[]
   perfil: PerfilFamiliaApi
+  ubicacion: { direccion: string; lat: number; lng: number }
+  persona?: { ID_PERSONA: string; NOMBRE: string; REQUIERE_MEDICACION: boolean } | null
   requiereElevacion: boolean
 }
 
@@ -77,12 +79,13 @@ export async function crearTurno(n: NuevoTurno & { editarId?: string }): Promise
       TITULO: n.tipo,
       FECHA_HORA_INICIO: n.inicioISO,
       FECHA_HORA_FIN: n.finISO,
-      DIRECCION: n.perfil.DIRECCION,
-      LATITUD: Number(n.perfil.LATITUD),
-      LONGITUD: Number(n.perfil.LONGITUD),
+      DIRECCION: n.ubicacion.direccion.trim(),
+      LATITUD: n.ubicacion.lat,
+      LONGITUD: n.ubicacion.lng,
       TARIFA_BASE_HORA: n.tarifa,
       BONO_URGENCIA: n.bono,
-      REQUIERE_MEDICACION: n.perfil.REQUIERE_MEDICACION,
+      ID_PERSONA: n.persona?.ID_PERSONA,
+      REQUIERE_MEDICACION: n.persona?.REQUIERE_MEDICACION ?? n.perfil.REQUIERE_MEDICACION,
       REQUIERE_ELEVACION: n.requiereElevacion,
       IDS_CERTIFICACIONES: n.certificaciones.map(c => c.ID_CERTIFICACION),
       TAREAS: n.tareas.map(t => ({ DESCRIPCION: t.descripcion, OBLIGATORIA: t.obligatoria })),

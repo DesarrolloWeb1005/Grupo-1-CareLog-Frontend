@@ -82,6 +82,7 @@ export function DetalleTurno() {
         actions={acciones}
       />
 
+      {t.estado === 'PUBLISHED' && <Note tone="warn" icon="qr">El QR de entrada se genera cuando un cuidador tome el turno.</Note>}
       {t.enDisputa && <Note tone="warn" icon="scale">En disputa: el pago queda retenido hasta que la agencia resuelva.</Note>}
       {disputa?.turno === t.id && <Note tone="ok">Disputa abierta · ID <code>{disputa.id}</code></Note>}
       {(t.estado === 'DRAFT' || t.estado === 'PUBLISHED') && <AvisoMetodoPago />}

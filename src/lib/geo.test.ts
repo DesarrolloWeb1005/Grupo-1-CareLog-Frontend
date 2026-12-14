@@ -35,7 +35,7 @@ describe("distanciaMetros (Haversine)", () => {
     expect(distanciaMetros(a, b)).toBeCloseTo(distanciaMetros(b, a), 6);
   });
 
-  it("sitúa las ofertas simuladas dentro de 10 km de UNITEC", () => {
+  it("sitúa las ofertas simuladas dentro de 10 km de la ubicación base", () => {
     for (const oferta of OFERTAS) {
       const distancia = distanciaMetros(MI_UBICACION, oferta);
       expect(distancia).toBeGreaterThan(0);

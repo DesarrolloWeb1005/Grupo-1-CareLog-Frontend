@@ -13,8 +13,8 @@ import { ubicacionActual } from '../../lib/ubicacion'
 import { useSesion } from '../../context/SesionContext'
 import { exigirSesionVigente } from '../../servicios/api'
 
-/** Centro del mapa cuando no hay permiso de ubicación. */
-const TEGUCIGALPA = { lat: 14.0723, lng: -87.1921 }
+/** Centro del mapa cuando no hay permiso de ubicación: 15°33'45.8"N 88°01'23.4"W. */
+const ZONA_BASE = { lat: 15.562722, lng: -88.023167 }
 
 const neto = (o: OfertaApi) => calcularPago({ tarifa: o.TARIFA_BASE_HORA, horas: o.HORAS_ESTIMADAS, bono: o.BONO_URGENCIA }).neto
 
@@ -78,8 +78,8 @@ export function Buscar() {
               pins={visibles.map(o => ({ id: o.ID_TURNO, lat: o.LATITUD, lng: o.LONGITUD, etiqueta: dinero(neto(o)).replace('.00', '') }))}
               seleccionado={actual.ID_TURNO}
               onElegir={setSeleccion}
-              centroRadio={posicion.data ?? TEGUCIGALPA}
-              ubicacionCuidador={posicion.data ?? TEGUCIGALPA}
+              centroRadio={posicion.data ?? ZONA_BASE}
+              ubicacionCuidador={posicion.data ?? ZONA_BASE}
               radioKm={10}
               alto={320}
             />

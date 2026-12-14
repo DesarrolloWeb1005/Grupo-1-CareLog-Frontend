@@ -24,4 +24,5 @@ export const inicialesDeNombre = (nombre: string) =>
   nombre.trim().split(/\s+/).slice(0, 2).map(p => p.charAt(0).toUpperCase()).join('')
 
 export const iconoDeTurno = (titulo: string) =>
-  ({ Enfermería: 'cross', Fisioterapia: 'activity', Nocturno: 'moon' } as Record<string, string>)[titulo] ?? 'heart'
+  // El título puede ser la categoría sola o empezar con ella: "Enfermería: control de presión".
+  Object.entries({ Enfermería: 'cross', Fisioterapia: 'activity', Nocturno: 'moon' }).find(([tipo]) => titulo.startsWith(tipo))?.[1] ?? 'heart'

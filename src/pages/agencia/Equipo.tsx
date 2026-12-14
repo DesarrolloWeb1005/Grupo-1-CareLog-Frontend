@@ -112,7 +112,7 @@ function Invitar({ onCerrar }: { onCerrar: () => void }) {
         <Input etiqueta="Enlace de invitación" readOnly value={enlace} onFocus={e => e.target.select()} />
         <div className="iact">
           <Button onClick={onCerrar}>Cerrar</Button>
-          <Button variante="pri" icon="check" onClick={() => void navigator.clipboard.writeText(enlace).then(() => toast('Enlace copiado', 'check'))}>Copiar enlace</Button>
+          <Button variante="pri" icon="check" onClick={() => void navigator.clipboard.writeText(enlace).then(() => toast('Enlace copiado', 'check'), () => toast('No se pudo copiar; selecciona el enlace', 'alert'))}>Copiar enlace</Button>
         </div>
       </> : (
         <form className="issue50-form" onSubmit={enviar}>

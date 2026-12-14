@@ -18,6 +18,9 @@ import {
   useToast,
 } from "../../components/ui";
 import { Categorias } from "./componentes";
+import { ParaQuien } from "./ParaQuien";
+import { listarPersonas, type Persona } from "../../servicios/personas";
+import { SelectorUbicacion, type Ubicacion } from "../../components/SelectorUbicacion";
 import { crearTurno, explicarConflictoTurno, publicarTurno, type CertificacionApi, type PerfilFamiliaApi } from "../../servicios/turnos";
 import { api } from "../../servicios/api";
 import { obtenerTurnoApi, type TurnoApi } from "../../servicios/consultas";
@@ -94,6 +97,20 @@ function Formulario({ borrador }: { borrador?: TurnoApi }) {
       throw error;
     }),
   );
+  const [elegido, setElegido] = useState<Ubicacion | null>(null);
+  // Un borrador conserva su lugar; un turno nuevo parte del domicilio del perfil.
+  const origen = borrador ?? perfil.datos;
+  const inicial: Ubicacion | null = origen
+    ? { direccion: origen.DIRECCION, lat: Number(origen.LATITUD), lng: Number(origen.LONGITUD) }
+    : null;
+  const ubicacion = elegido ?? inicial;
+  const hayDireccion = Boolean(ubicacion?.direccion.trim());
+  const personas = useFamiliaQuery("personas", listarPersonas);
+  // undefined = sin tocar (un borrador conserva su persona); null = la del perfil.
+  const [eleccion, setEleccion] = useState<Persona | null | undefined>(undefined);
+  const persona = eleccion !== undefined ? eleccion
+    : personas.datos?.find((p) => p.ID_PERSONA === borrador?.ID_PERSONA) ?? null;
+  const paciente = persona?.NOMBRE ?? perfil.datos?.NOMBRE_PACIENTE ?? "—";
   const [modalTarea, setModalTarea] = useState(false);
   const [descripcionTarea, setDescripcionTarea] = useState("");
   const [obligatoria, setObligatoria] = useState(true);
@@ -115,7 +132,7 @@ function Formulario({ borrador }: { borrador?: TurnoApi }) {
     certs[c.ID_CERTIFICACION] ?? borrador?.CERTIFICACIONES.includes(c.NOMBRE) ?? false;
   const certsSeleccionadas = (catalogo.datos ?? []).filter(elegida);
   // Al editar hay que esperar el catálogo para no perder las certificaciones ya elegidas.
-  const listo = Boolean(perfil.datos) && (!borrador || Boolean(catalogo.datos));
+  const listo = Boolean(perfil.datos) && hayDireccion && (!borrador || Boolean(catalogo.datos));
   const hayTarea = tareas.length > 0;
   const hayCert = certsSeleccionadas.length > 0;
   const puedePublicar = hayTarea && fechaFutura && listo && !ocupado;
@@ -163,12 +180,13 @@ function Formulario({ borrador }: { borrador?: TurnoApi }) {
     if (!horario) {
       throw new Error("Elegí una hora válida");
     }
-    if (!perfil.datos) throw new Error("Completa tu perfil de familia antes de guardar el turno.");
+    if (!perfil.datos || !ubicacion) throw new Error("Completa tu perfil de familia antes de guardar el turno.");
 
     return {
       tipo,
       icono: CATEGORIAS.find((c) => c[0] === tipo)![1],
-      para: perfil.datos.NOMBRE_PACIENTE,
+      para: paciente,
+      persona,
       editarId: borrador?.ID_TURNO,
 
       diaSemana: fecha
@@ -193,6 +211,7 @@ function Formulario({ borrador }: { borrador?: TurnoApi }) {
       tareas: tareas.map((t) => ({ ...t })),
       certificaciones: [...certsSeleccionadas],
       perfil: perfil.datos,
+      ubicacion,
       requiereElevacion,
     };
   };
@@ -246,16 +265,11 @@ function Formulario({ borrador }: { borrador?: TurnoApi }) {
       {!perfil.cargando && !perfil.error && !perfil.datos && (
         <Note tone="warn" icon="pin">Completa tu perfil para establecer la ubicación del turno. <Button sm onClick={() => navegar("/perfil")}>Abrir mi perfil</Button></Note>
       )}
-      {perfil.datos && <p className="sub">Ubicación del perfil · {perfil.datos.DIRECCION}</p>}
       <Card className="step">
         <div className="stepn">1</div>
 
         <div className="grow split">
-          <div>
-            <Label icon="user">Para quién</Label>
-            <b>{perfil.datos?.NOMBRE_PACIENTE ?? "—"}</b>
-            <p className="sub">Se cambia en tu perfil.</p>
-          </div>
+          <ParaQuien titular={perfil.datos?.NOMBRE_PACIENTE ?? "—"} elegida={persona?.ID_PERSONA ?? null} onElegir={setEleccion} />
 
           <div>
             <Label icon="heart">Tipo de cuidado</Label>
@@ -264,6 +278,16 @@ function Formulario({ borrador }: { borrador?: TurnoApi }) {
           </div>
         </div>
       </Card>
+
+      {ubicacion && inicial && (
+        <Card className="step">
+          <div className="stepn"><Icon name="pin" size="s" /></div>
+          <div className="grow">
+            <Label icon="pin">Lugar del turno</Label>
+            <SelectorUbicacion valor={ubicacion} inicial={inicial} onCambiar={setElegido} />
+          </div>
+        </Card>
+      )}
 
       <Card className="step">
         <div className="stepn">2</div>
@@ -457,11 +481,15 @@ function Formulario({ borrador }: { borrador?: TurnoApi }) {
         <Label icon="check">Resumen del turno</Label>
 
         <div>
-          <b>{tipo}</b> para {perfil.datos?.NOMBRE_PACIENTE ?? "—"}
+          <b>{tipo}</b> para {paciente}
         </div>
 
         <div className="sub">
           {fechaTexto} · {hora}–{horario?.horaFin ?? "--:--"} · {horas} h
+        </div>
+
+        <div className="sub">
+          Lugar: {ubicacion?.direccion || "—"}
         </div>
 
         <div className="sub">

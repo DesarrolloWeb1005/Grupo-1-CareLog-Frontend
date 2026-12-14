@@ -18,6 +18,7 @@ export interface TurnoApi {
   ID_CUIDADOR: string | null
   CLIENTE: string
   PACIENTE: string
+  ID_PERSONA?: string | null
   CUIDADOR: string | null
   CERTIFICACIONES: string[]
   REQUIERE_ELEVACION: boolean

@@ -17,16 +17,16 @@ export interface Oferta {
 }
 
 export const MIS_CERTIFICACIONES = ['RCP / BLS', 'Medicamentos']
-/** Posición simulada del cuidador: UNITEC, campus Tegucigalpa. */
+/** Posición simulada del cuidador: 15°33'45.8"N 88°01'23.4"W (zona de San Pedro Sula). */
 export const MI_UBICACION = {
-  lat: 14.04814,
-  lng: -87.17407,
+  lat: 15.562722,
+  lng: -88.023167,
 }
 
-/** Domicilio ficticio cercano a UNITEC para probar check-in y check-out. */
+/** Domicilio ficticio a ~40 m de la posición simulada, para probar check-in y check-out. */
 export const DOMICILIO_TURNO_DEMO = {
-  lat: 14.04850,
-  lng: -87.17390,
+  lat: 15.56308,
+  lng: -88.02305,
 }
 
 export const OFERTAS: Oferta[] = [
@@ -40,8 +40,8 @@ export const OFERTAS: Oferta[] = [
     horas: 4,
     tarifa: 150,
     bono: 100,
-    lat: 14.05580,
-    lng: -87.18250,
+    lat: 15.56720,
+    lng: -88.02610,
     certificaciones: ['RCP / BLS', 'Medicamentos'],
     tareas: ['bath', 'food', 'pill', 'walk'],
   },
@@ -55,8 +55,8 @@ export const OFERTAS: Oferta[] = [
     horas: 8,
     tarifa: 180,
     bono: 250,
-    lat: 14.04580,
-    lng: -87.16920,
+    lat: 15.55890,
+    lng: -88.01880,
     certificaciones: ['RCP / BLS'],
     tareas: ['bath', 'pill'],
   },
@@ -70,8 +70,8 @@ export const OFERTAS: Oferta[] = [
     horas: 4,
     tarifa: 200,
     bono: 0,
-    lat: 14.05070,
-    lng: -87.17880,
+    lat: 15.56950,
+    lng: -88.01650,
     certificaciones: ['RCP / BLS'],
     tareas: ['pill', 'walk'],
     conflicto: true,
@@ -86,8 +86,8 @@ export const OFERTAS: Oferta[] = [
     horas: 3,
     tarifa: 180,
     bono: 0,
-    lat: 14.07200,
-    lng: -87.20100,
+    lat: 15.57420,
+    lng: -88.03020,
     certificaciones: ['Traslado'],
     tareas: ['walk'],
   },
